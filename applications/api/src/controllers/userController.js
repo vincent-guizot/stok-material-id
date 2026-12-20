@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { User } from '../models/index.js';
 
 const ROLES = ['admin', 'cashier', 'warehouse'];
-const pub = (u) => ({ id: u.id, name: u.name, username: u.username, role: u.role, isActive: u.isActive, createdAt: u.createdAt });
+const pub = (u) => ({ id: u.id, name: u.name, username: u.username, email: u.email || null, role: u.role, isActive: u.isActive, createdAt: u.createdAt });
 const bad = (res, status, message) => res.status(status).json({ success: false, message });
 
 export const listUsers = async (req, res, next) => {
@@ -16,13 +16,14 @@ export const createUser = async (req, res, next) => {
   try {
     const name = String(req.body.name || '').trim();
     const username = String(req.body.username || '').trim().toLowerCase();
+    const email = String(req.body.email || `${username}@stokmaterial.local`).trim().toLowerCase();
     const password = String(req.body.password || '');
     const role = req.body.role || 'cashier';
     if (!name || !username) return bad(res, 400, 'Nama dan username wajib diisi.');
     if (password.length < 6) return bad(res, 400, 'Password minimal 6 karakter.');
     if (!ROLES.includes(role)) return bad(res, 400, `Peran harus salah satu dari: ${ROLES.join(', ')}.`);
     if (await User.findOne({ where: { username } })) return bad(res, 409, 'Username sudah digunakan.');
-    const user = await User.create({ name, username, role, password: await bcrypt.hash(password, 10) });
+    const user = await User.create({ name, username, email, role, password: await bcrypt.hash(password, 10) });
     res.status(201).json({ success: true, message: 'Pengguna berhasil ditambahkan.', data: pub(user) });
   } catch (err) { next(err); }
 };
