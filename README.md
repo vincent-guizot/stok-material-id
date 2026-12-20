@@ -1,135 +1,136 @@
 # 🧱 StokMaterial.id
-**Sistem Kasir (POS) & Manajemen Stok Multi-Satuan Toko Bangunan**
 
-Sistem Point of Sale (POS) modern yang dirancang khusus untuk operasional **Toko Bahan Bangunan & Depo Material Konstruksi** di Indonesia. Antarmuka dirancang **sangat jelas, besar (*chunky*), dan ramah bagi pengguna yang kurang terbiasa dengan teknologi**, tanpa mengurangi kecanggihan dan interaktivitasnya.
+**Version:** 1.1.0  
+**Sistem Kasir (POS) & Manajemen Stok Multi-Satuan Toko Bangunan**  
+**Swagger API Spec:** `http://localhost:5000/api/docs` & `http://localhost:5000/api/docs.json`
 
----
-
-## 🌟 Fitur Utama (MVP)
-
-1. **Mesin Multi-Satuan Dinamis (3-Tingkat)**:
-   - Setiap produk memiliki **Satuan Dasar (*Base Unit*)** sebagai patokan mutlak penyimpanan stok di database (misal: `Kg`, `Meter`, `Pcs`, `Keping`).
-   - Mendukung satuan jual bertingkat dengan faktor konversi otomatis:
-     - *Semen*: 1 Sak 50kg = 50 Kg | 1 Sak 40kg = 40 Kg | Eceran per Kg.
-     - *Bata Ringan*: 1 m³ = 83 Pcs | Eceran per Pcs.
-     - *Besi Beton*: 1 Lonjor 12m = 12 Meter | 1 Batang 6m = 6 Meter | Eceran per Meter.
-     - *Cat Tembok*: 1 Pail 20kg | 1 Galon 5kg | 1 Kaleng 1kg.
-     - *Keramik*: 1 Dus = 6 Keping (= 1 m²).
-   - Penjualan eceran maupun sak otomatis memotong stok satuan dasar tanpa selisih.
-
-2. **Buku Kasbon Mandor & Piutang Proyek (*Simple Ledger*)**:
-   - Profil Mandor / Kontraktor dengan **Batas Plafon Kredit** dan **Tenor Jatuh Tempo**.
-   - **Meteran Kredit Lampu Lalu Lintas (*Traffic Light Health Bar*)**:
-     - 🟢 **Hijau (< 70%)**: Kasbon aman.
-     - 🟡 **Kuning (70% - 90%)**: Peringatan kredit menipis.
-     - 🔴 **Merah (> 90% / Over Limit)**: Peringatan berkedip bahwa plafon terlampaui.
-   - Pencatatan pembayaran cicilan kasbon yang otomatis mengurangi saldo hutang mandor.
-
-3. **Kasir Cepat & Split Payment**:
-   - Pilihan satuan instan (*One-Click Unit Switcher*) langsung dari kartu katalog.
-   - Dukungan pembayaran **Tunai**, **Transfer/QRIS**, **Kasbon (Tempo)**, dan **Split Payment (DP Tunai + Sisa Kasbon)**.
-   - Tombol cepat pecahan uang rupiah (`Uang Pas`, `50rb`, `100rb`, `200rb`, `500rb`).
-   - Kotak raksasa **KEMBALIAN: Rp X** yang anti-salah hitung.
-   - Efek konfeti mikro selebrasi saat transaksi berhasil diselesaikan.
-
-4. **Dukungan Cetak Struk Ganda**:
-   - **Struk Kasir Thermal (80mm)**: Untuk transaksi ritel harian.
-   - **Faktur Surat Jalan Toko Bangunan (A5)**: Format resmi lengkap dengan 3 kotak tanda tangan (*Kasir/Toko*, *Sopir Pengantar*, *Mandor/Penerima Proyek*).
-
-5. **3 Peran Pengguna (*Role-Based Access Control*)**:
-   - **Bos / Admin**: Akses penuh ke seluruh fitur dan Laporan Keuangan (Omset, Laba Kotor, Rekap Kasbon).
-   - **Kasir**: Operasional kasir penjualan, terima cicilan kasbon, dan cetak struk.
-   - **Staf Gudang**: Penerimaan barang masuk dari supplier dan opname fisik material.
+Sistem Point of Sale (POS) modern yang dirancang khusus untuk operasional **Toko Bahan Bangunan & Depo Material Konstruksi** di Indonesia. Antarmuka dirancang besar (*chunky*), jelas, dan ramah operasional kasir harian maupun gudang.
 
 ---
 
-## 🛠️ Tech Stack
+## 🌐 Layanan Lokal (Localhost URLs)
 
-- **Frontend**: React 18, Vite, Tailwind CSS, Shadcn UI primitives, Zustand, TanStack Query (React Query v5), Axios, Lucide Icons, Framer Motion, Canvas Confetti.
-- **Backend**: Node.js, Express.js (ES Module), Sequelize ORM, PostgreSQL (`pg`).
-- **Testing**: Jest, Supertest (96 test otomatis, termasuk ketepatan hitungan uang).
-- **Database Routing**: Smart Fallback (*Otomatis mendeteksi `NEON_DATABASE_URL`; jika tidak ada, otomatis fallback ke PostgreSQL lokal `localhost:1000`*).
+| Layanan / Direktori | Localhost URL | Port | Tech Stack & Keterangan |
+| :--- | :--- | :---: | :--- |
+| **`applications/api`** | `http://localhost:5000` | `5000` | **RESTful API & POS Engine**<br>Express.js 4 (ESM), Sequelize 6 + `umzug`, PostgreSQL 17 / Neon, UUID PK, 6-Key Response Envelope, JWT Access + Refresh, Swagger (`/api/docs`, `/api/docs.json`) |
+| **`applications/ui`** | `http://localhost:3000` | `3000` | **POS & Inventory Web Client**<br>React 19, Vite 8, Tailwind CSS v3, React Router v7 (`src/routes/`), Zustand v5, TanStack Query v5, Axios (`src/services/api.js`), Framer Motion, Oxlint |
+| **PostgreSQL 17 Lokal** | `localhost:1000` | `1000` | Database lokal (Docker mapping `1000:5432`, antar-container `db:5432`) atau **Neon PostgreSQL 17** |
+
+---
+
+## 🌟 Fitur Utama
+
+1. **Mesin Multi-Satuan Dinamis (3-Tingkat):**
+   - Setiap produk memiliki **Satuan Dasar (*Base Unit*)** (misal `Kg`, `Meter`, `Pcs`, `Keping`) dengan satuan jual bertingkat dan konversi otomatis (Sak 50kg/40kg, m³ bata ringan, lonjor 12m besi beton, pail/galon cat, dus keramik).
+2. **Buku Kasbon Mandor & Piutang Proyek:**
+   - Plafon kredit, tenor jatuh tempo, indikator lampu lalu lintas (*Traffic Light Health Bar*), dan pencatatan cicilan piutang.
+3. **Kasir Cepat, Harga Grosir & Split Payment:**
+   - Pembayaran **Tunai**, **Transfer/QRIS**, **Kartu**, **Kasbon (Tempo)**, dan **Split Payment** dengan rumus hitungan uang server-client yang identik (`money_parity.test.js`) serta `idempotencyKey` anti-dobel.
+4. **Dukungan Cetak Struk Ganda:**
+   - **Struk Kasir Thermal (80mm)** dan **Faktur Surat Jalan (A5)** lengkap dengan kotak tanda tangan.
+5. **Observability & Audit Trail:**
+   - Endpoint publik `/api/v1/health`, `/api/v1/version`, `/api/v1/public`, serta endpoint admin `/api/v1/monitoring` dan `/api/v1/activities`.
+
+---
+
+## 📁 Struktur Monorepo
+
+```text
+Stok Material Id/
+├── applications/
+│   ├── api/                        # Backend REST API (Express 4 + Sequelize 6 + PG 17, Port 5000)
+│   │   ├── scripts/                # check-source.js
+│   │   ├── src/
+│   │   │   ├── common/             # 6-key response envelope, pagination, X-Request-Id, activity logger
+│   │   │   ├── config/             # PostgreSQL 17 (localhost:1000) & Neon auto-SSL
+│   │   │   ├── constants/          # APP_META, ROLES, ERROR_CODES, default seed users
+│   │   │   ├── controllers/        # 19 modul POS, inventaris, kasbon, pembelian, laporan, pengaturan
+│   │   │   ├── database/           # CLI & migrasi berversi (001, 002, 003)
+│   │   │   ├── docs/openapi.js     # OpenAPI 3.0.3 interaktif (/api/docs & /api/docs.json)
+│   │   │   ├── middlewares/        # JWT auth, RBAC authorize, 6-key error handler
+│   │   │   ├── models/             # 22 model Sequelize (termasuk ActivityLog)
+│   │   │   ├── observability/      # /health, /version, /public, /monitoring, /activities
+│   │   │   ├── routes/             # Pemetaan API v1
+│   │   │   ├── seeders/            # Seeder idempoten (5 akun default + katalog & demo 24 hari)
+│   │   │   └── utils/              # docNumber, money, receivables
+│   │   ├── __tests__/              # 12 suite Jest + Supertest (termasuk money_parity & OpenAPI)
+│   │   └── .env.example
+│   └── ui/                         # Frontend Web Client (React 19 + Vite 8 + Tailwind v3, Port 3000)
+│       ├── src/
+│       │   ├── components/         # UI primitives, layout, print templates (80mm & A5), guards
+│       │   ├── constants/          # APP_META, ROLES, quick-fill demo accounts
+│       │   ├── hooks/              # Custom React hooks
+│       │   ├── pages/              # POS, Payment, Debt Ledger, Inventory, Reports, Master, Settings
+│       │   ├── routes/             # createBrowserRouter (index.jsx)
+│       │   ├── services/           # Centralized Axios client (api.js) + 6-key unwrap helpers
+│       │   ├── store/              # Zustand auth & cart stores
+│       │   ├── styles/             # Design tokens (tokens.css)
+│       │   └── utils/              # Money calculations (parity dengan backend) & CSV helpers
+│       ├── tests/                  # Frontend contract tests
+│       └── .env.example
+├── design/                         # Aset desain & mockup
+├── docs/                           # API_CONTRACT.md, openapi.json & openapi.yaml
+├── docker-compose.yml              # PostgreSQL 17 (1000:5432) + API (3500) + UI (5000)
+├── package.json                    # Root npm script delegator
+└── README.md
+```
+
+---
+
+## 🔐 Akun Default Seeder (Password: `123`)
+
+Login mendukung **Email** maupun **Username** (semua password default **`123`**, di-hash `bcryptjs`):
+
+| Email | Username | Role | Deskripsi Akses |
+| :--- | :--- | :---: | :--- |
+| **`vincent@owner.com`** | `vincent` | `admin` | Bos / Owner — akses penuh, laporan keuangan, `/monitoring` & `/activities` |
+| **`admin@mail.com`** | `admin` | `admin` | Admin Toko — master data, pengaturan PPN/nota, `/monitoring` & `/activities` |
+| **`tests@mail.com`** | `tests` | `admin` | QA & E2E Admin — akses admin penuh & observability |
+| **`dino@mail.com`** | `dino` | `cashier` | Kasir Depan — transaksi POS, cicilan kasbon, cetak struk |
+| **`dina@mail.com`** | `dina` | `warehouse` | Staf Gudang — barang masuk supplier, transfer & mutasi stok |
 
 ---
 
 ## 🚀 Cara Menjalankan Aplikasi
 
 ### 1. Prasyarat
-- Node.js v20+
-- PostgreSQL. Paling mudah lewat Docker: `docker compose up -d db` (Postgres tersedia di **localhost:1000**, user `postgres`, password `admin`, db `stokmaterial_db`).
+- **Node.js** v20+ (LTS)
+- **PostgreSQL 17** lokal di **`localhost:1000`** (atau `docker compose up -d db`), atau **Neon PostgreSQL 17** via `DATABASE_URL` & `DIRECT_URL`.
 
-### 2. Backend
+### 2. Konfigurasi Environment
 ```bash
-cd server
-cp .env.example .env       # sesuaikan bila perlu (DB_PORT=1000)
-npm install
-npm run dev                # API di http://localhost:5000/api/v1
+cp applications/api/.env.example applications/api/.env
+cp applications/ui/.env.example applications/ui/.env
 ```
-Saat start, server otomatis menjalankan **migration** yang belum terpasang, dan mengisi **seeder** hanya jika belum ada pengguna.
+> Default lokal menggunakan `postgresql://postgres:admin@localhost:1000/stokmaterial_db`. Untuk **Neon PostgreSQL 17**, isi `DATABASE_URL` & `DIRECT_URL` (`*.neon.tech?sslmode=require`) — SSL aktif otomatis dan `db:create` dilewati otomatis.
 
-| Perintah | Fungsi |
-| :--- | :--- |
-| `npm run db:migrate` | Jalankan migration yang belum dijalankan (umzug, tabel `SequelizeMeta`) |
-| `npm run db:rollback` | Batalkan migration terakhir |
-| `npm run db:status` | Lihat migration terpasang/tertunda |
-| `npm run db:seed` | Isi data awal (idempoten: aman dijalankan berulang) |
-| `npm run db:reset` | Kosongkan semua tabel lalu seed ulang |
-| `npm run db:fresh` | Hapus skema, migrate dari nol, lalu seed |
-
-Seeder membuat data master (akun, kategori, merek, produk bertingkat satuan, supplier, mandor, cabang, aturan grosir, konten bantuan) dan data demo transaksi 24 hari terakhir (pembelian, penjualan, mutasi stok, cicilan piutang, biaya) yang konsisten: stok = jumlah mutasi, piutang = saldo awal + nota − cicilan.
-
-### 3. Frontend
+### 3. Instalasi & Setup Database (dari Root)
 ```bash
-cd client
-npm install
-npm run dev                # http://localhost:3000 (proxy /api -> :5000)
+npm run install:all
+npm run db:setup        # db:create + db:migrate + db:seed
+# Perintah terpisah:
+npm run db:create
+npm run db:migrate
+npm run db:migrate:undo
+npm run db:seed
+npm run db:seed:undo
+npm run db:reset        # reset bersih & re-seed (non-production)
 ```
 
-### 4. Docker penuh
-`docker compose up --build` → web, API (host `3500`) dan Postgres (host `1000`).
-
-### 5. Impor CSV
-Tombol *Import Excel* (Master Data → Produk dan Data Supplier) membaca file `.csv` (pemisah `,` atau `;`) dan menyimpan baris ke database lewat API.
-- Produk: `sku, nama, satuan, kategori, merek, stok_min, stok_awal, harga_beli, harga_jual, lokasi`
-- Supplier: `nama, kategori, kontak, telepon, email, alamat, termin`
-
-### 6. Kontrak API
-`docs/API_CONTRACT.md` (amplop respons, peran, semua endpoint + contoh respons nyata) dan `docs/openapi.yaml`.
-
----
-
-## 🧮 Aturan Hitungan Uang (server = sumber kebenaran)
-
-- Semua nominal dibulatkan ke Rupiah utuh (setengah ke atas). Urutan: `subtotal → diskon → PPN → total`.
-- **PPN** diatur di *Pengaturan → Preferensi Sistem* (hanya Bos/Admin). Bawaan: **tanpa PPN**. Jika aktif (11%), PPN dikenakan pada `subtotal − diskon`.
-- Total selalu `dibayar + kasbon`. Kelebihan hanya boleh dari **tunai** dan menjadi **kembalian**; transfer/QRIS/kartu harus pas.
-- Layar kasir mengirim `expectedTotal`; server menolak (409) jika berbeda dengan hitungannya sendiri.
-- Kunci `idempotencyKey` mencegah transaksi ganda saat tombol ditekan berulang / jaringan lambat.
-- Rumus identik ada di `server/src/utils/money.js` dan `client/src/utils/calc.js`; test `money_parity` menjaga keduanya tetap sama.
-- Harga grosir bertingkat dihitung server saat checkout; keranjang menghitung dengan fungsi yang sama dan kasir dapat mematikannya (`useWholesale:false`).
-
-## 🖨️ Cetak
-
-Struk thermal **80mm** dan Faktur Surat Jalan **A5** dibuat dari data transaksi server dan Pengaturan Nota (logo, header, footer).
-Gunakan *Cetak / Simpan PDF*; ukuran kertas diatur otomatis dan header/footer browser tidak ikut tercetak.
-
-## 🔑 Akun Default untuk Pengujian
-
-Akun berikut dibuat oleh seeder (ganti sandinya lewat *Pengaturan → Keamanan* sebelum dipakai sungguhan):
-
-| Peran | Username | Password | Deskripsi Akses |
-| :--- | :--- | :--- | :--- |
-| **Bos / Owner** | `admin` | `admin123` | Akses penuh, master produk, & laporan omset/piutang |
-| **Kasir Depan** | `kasir` | `kasir123` | Layar kasir penjualan, terima cicilan bon, & cetak nota |
-| **Staf Gudang** | `gudang` | `gudang123` | Penerimaan barang masuk truk supplier & opname fisik |
-
----
-
-## 🧪 Menjalankan Automated Tests (Jest & Supertest)
-
-Backend dilengkapi test suite otomatis (hitungan uang, stok multi-satuan, pembelian/HPP, grosir, laporan, hak akses, kontrak endpoint):
-
+### 4. Menjalankan Layanan
 ```bash
-cd server
-npm test
+npm run dev:api         # http://localhost:5000/api/v1 (Swagger: http://localhost:5000/api/docs)
+npm run dev:ui          # http://localhost:3000 (proxy /api -> :5000)
+```
+
+### 5. Pengujian, Lint, & Build
+```bash
+npm run lint            # Cek sintaks API + Oxlint UI
+npm test                # Jest + Supertest (12 suite API) + UI contract tests
+npm run build           # Verifikasi API + Vite production build
+```
+
+### 6. Docker Penuh
+```bash
+docker compose up --build   # UI (5000), API (3500), PostgreSQL 17 (1000)
 ```
