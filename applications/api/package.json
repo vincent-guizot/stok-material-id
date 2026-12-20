@@ -1,17 +1,23 @@
 {
-  "name": "stokmaterial-server",
-  "version": "1.0.0",
+  "name": "stokmaterial-api",
+  "version": "1.1.0",
   "description": "Backend REST API untuk Sistem POS Toko Bangunan StokMaterial.id",
   "main": "src/app.js",
   "type": "module",
   "scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
+    "build": "node scripts/check-source.js",
+    "lint": "node scripts/check-source.js",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --runInBand --detectOpenHandles --forceExit",
+    "db:create": "node src/database/cli.js create",
     "db:migrate": "node src/database/cli.js migrate",
+    "db:migrate:undo": "node src/database/cli.js migrate:undo",
     "db:rollback": "node src/database/cli.js rollback",
     "db:status": "node src/database/cli.js status",
     "db:seed": "node src/database/cli.js seed",
+    "db:seed:undo": "node src/database/cli.js seed:undo",
+    "db:setup": "node src/database/cli.js setup",
     "db:reset": "node src/database/cli.js reset",
     "db:fresh": "node src/database/cli.js fresh"
   },
@@ -34,6 +40,7 @@
     "pg": "^8.13.3",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.5",
+    "swagger-ui-express": "^5.0.1",
     "umzug": "^3.8.3"
   },
   "devDependencies": {

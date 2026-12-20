@@ -45,17 +45,17 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: |
-            server/package-lock.json
+            applications/api/package-lock.json
             client/package-lock.json
       - name: Install server dependencies
         run: npm ci
-        working-directory: server
+        working-directory: applications/api
       - name: Audit server dependencies
         run: npm audit
-        working-directory: server
+        working-directory: applications/api
       - name: Test API and database migrations
         run: npm test
-        working-directory: server
+        working-directory: applications/api
       - name: Install client dependencies
         run: npm ci
         working-directory: client
