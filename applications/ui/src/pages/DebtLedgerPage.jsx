@@ -9,6 +9,8 @@ import Toast from '../components/Toast.jsx';
 import WorkerAvatar from '../components/WorkerAvatar.jsx';
 import { paletteFor } from '../components/avatarPalette.js';
 import { useCartStore } from '../store/useCartStore.js';
+import { useAuthStore } from '../store/useAuthStore.js';
+import { PERMISSIONS, canAccess } from '../utils/rbac.js';
 import { exportToCsv } from '../utils/exportCsv.js';
 import {
   Users,
@@ -33,6 +35,8 @@ import {
 
 export default function DebtLedgerPage() {
   const queryClient = useQueryClient();
+  const role = useAuthStore((st) => st.user?.role);
+  const canDeleteMandor = canAccess(role, PERMISSIONS.DELETE_CUSTOMERS);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortOrder, setSortOrder] = useState('debt-high');
@@ -61,7 +65,7 @@ export default function DebtLedgerPage() {
 
   // Form states for Catat Pembayaran Cicilan
   const [payAmount, setPayAmount] = useState('');
-  const [payMethod, setPayMethod] = useState('cash');
+  const [payMethod, setPayMethod] = useState('CASH');
   const [payNotes, setPayNotes] = useState('');
   const [payError, setPayError] = useState(null);
 
@@ -279,18 +283,18 @@ export default function DebtLedgerPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <BookOpen className="w-5 h-5" />
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
+      {/* Compact Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <BookOpen className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">
+            <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">
               Buku Kasbon Mandor
             </h1>
-            <p className="text-xs text-[#625D53]">
+            <p className="text-[11px] text-[#625D53] leading-tight">
               Kelola piutang mandor, catat pengambilan material, dan pantau pembayaran.
             </p>
           </div>
@@ -519,7 +523,9 @@ export default function DebtLedgerPage() {
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button onClick={() => openEditMandor(selectedMandor)} title="Ubah data" className="p-1.5 rounded-control border border-[#DEDCCF] text-[#234536] hover:bg-[#F7F4ED]"><Pencil className="w-3.5 h-3.5" /></button>
-                  <button onClick={() => setDeleteConfirmMandor(selectedMandor)} title="Hapus mandor" className="p-1.5 rounded-control border border-[#DEDCCF] text-[#C62828] hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                  {canDeleteMandor && (
+                    <button onClick={() => setDeleteConfirmMandor(selectedMandor)} title="Hapus mandor" className="p-1.5 rounded-control border border-[#DEDCCF] text-[#C62828] hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                  )}
                 </div>
               </div>
 
@@ -745,8 +751,9 @@ export default function DebtLedgerPage() {
                   onChange={(e) => setPayMethod(e.target.value)}
                   className="w-full p-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control font-bold"
                 >
-                  <option value="cash">Tunai (Cash di Toko)</option>
-                  <option value="transfer">Transfer Bank (BCA / Mandiri / BRI)</option>
+                  <option value="CASH">Tunai (Cash di Toko)</option>
+                  <option value="TRANSFER">Transfer Bank (BCA / Mandiri / BRI)</option>
+                  <option value="QRIS">QRIS</option>
                 </select>
               </div>
 
