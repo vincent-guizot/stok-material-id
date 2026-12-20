@@ -2,7 +2,7 @@ name: app-web-stokmaterial
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -19,34 +19,36 @@ services:
       retries: 10
       start_period: 20s
 
-  server:
+  api:
     build:
-      context: ./server
+      context: ./applications/api
     ports:
       - "3500:5000"
     environment:
       PORT: 5000
       NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:admin@db:5432/stokmaterial_db
+      DIRECT_URL: postgresql://postgres:admin@db:5432/stokmaterial_db
       DB_HOST: db
       DB_PORT: 5432
       DB_USER: postgres
       DB_PASS: admin
       DB_NAME: stokmaterial_db
       JWT_SECRET: stokmaterial_secret_key_super_aman_2026
+      JWT_REFRESH_SECRET: stokmaterial_refresh_secret_super_aman_2026
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
 
-  client:
+  ui:
     build:
-      context: ./client
+      context: ./applications/ui
     ports:
       - "5000:80"
     depends_on:
-      - server
+      - api
     restart: unless-stopped
 
 volumes:
   stokmaterial_db_data:
-
