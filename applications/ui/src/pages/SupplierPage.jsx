@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { parseCsv, pick } from '../utils/csv.js';
 import api from '../services/api.js';
+import { useAuthStore } from '../store/useAuthStore.js';
+import { PERMISSIONS, canAccess } from '../utils/rbac.js';
 import { formatRupiah, formatDateOnly } from '../utils/formatters.js';
 import { EmptyState } from '../components/ui/common.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -26,6 +28,8 @@ import {
 
 export default function SupplierPage() {
   const queryClient = useQueryClient();
+  const role = useAuthStore((st) => st.user?.role);
+  const isAdmin = canAccess(role, PERMISSIONS.MANAGE_SUPPLIERS);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [cityFilter, setCityFilter] = useState('all');
@@ -196,31 +200,33 @@ export default function SupplierPage() {
   const pageRows = filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <Truck className="w-5 h-5" />
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
+      {/* Compact Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Truck className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">
+            <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">
               Data Supplier
             </h1>
-            <p className="text-xs text-[#625D53]">
-              Kelola data supplier, kontak, alamat, dan riwayat transaksi pembelian.
+            <p className="text-[11px] text-[#625D53] leading-tight">
+              Kelola data supplier, kontak, alamat, dan riwayat pembelian.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => importFileRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] transition shadow-xs cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5 text-[#234536]" />
-            <span>Import Excel</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => importFileRef.current?.click()}
+              className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] transition shadow-xs cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#234536]" />
+              <span>Import Excel</span>
+            </button>
+          )}
 
           <button
             onClick={() => {
@@ -245,13 +251,15 @@ export default function SupplierPage() {
             <span>Export Excel</span>
           </button>
 
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Tambah Supplier</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Supplier</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -365,22 +373,31 @@ export default function SupplierPage() {
                         <div className="text-[10px] font-semibold text-[#8C877D]">{s.purchaseCount}x • {formatRupiah(s.purchaseTotal)}</div>
                       </td>
                       <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-center gap-1">
+                        {isAdmin ? (
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => setSelectedSupplier(s)}
+                              title="Edit Supplier"
+                              className="p-1.5 hover:bg-slate-200 rounded text-[#234536] transition"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteConfirmSupplier(s)}
+                              title="Hapus Supplier"
+                              className="p-1.5 hover:bg-red-50 rounded text-[#C62828] transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             onClick={() => setSelectedSupplier(s)}
-                            title="Edit Supplier"
-                            className="p-1.5 hover:bg-slate-200 rounded text-[#234536] transition"
+                            className="px-2 py-1 rounded border border-[#DEDCCF] bg-white hover:bg-[#F7F4ED] text-[11px] font-bold text-[#234536]"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            Detail
                           </button>
-                          <button
-                            onClick={() => setDeleteConfirmSupplier(s)}
-                            title="Hapus Supplier"
-                            className="p-1.5 hover:bg-red-50 rounded text-[#C62828] transition"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -516,27 +533,35 @@ export default function SupplierPage() {
 
               {/* Drawer Footer Actions */}
               <div className="p-4 border-t border-[#DEDCCF] bg-[#F7F4ED] flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setDeleteConfirmSupplier(selectedSupplier)}
-                  className="flex items-center gap-1.5 text-xs font-bold text-[#C62828] hover:bg-red-50 p-2 rounded-control transition"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Hapus Supplier</span>
-                </button>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmSupplier(selectedSupplier)}
+                    className="flex items-center gap-1.5 text-xs font-bold text-[#C62828] hover:bg-red-50 p-2 rounded-control transition"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Hapus Supplier</span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-semibold text-[#8C877D]">
+                    Mode lihat detail
+                  </span>
+                )}
 
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      setSelectedSupplier((prev) => ({
-                        ...prev,
-                        status: prev.status === 'aktif' ? 'non-aktif' : 'aktif',
-                      }));
-                    }}
-                    className="py-2 px-3 rounded-control bg-white border border-[#DEDCCF] text-[#252922] font-bold text-xs hover:bg-stone-100 transition"
-                  >
-                    {selectedSupplier.status === 'aktif' ? 'Non-aktifkan' : 'Aktifkan'}
-                  </button>
+                  {isAdmin && (
+                    <button
+                      onClick={() => {
+                        setSelectedSupplier((prev) => ({
+                          ...prev,
+                          status: prev.status === 'aktif' ? 'non-aktif' : 'aktif',
+                        }));
+                      }}
+                      className="py-2 px-3 rounded-control bg-white border border-[#DEDCCF] text-[#252922] font-bold text-xs hover:bg-stone-100 transition"
+                    >
+                      {selectedSupplier.status === 'aktif' ? 'Non-aktifkan' : 'Aktifkan'}
+                    </button>
+                  )}
                   <button
                     onClick={() => setSelectedSupplier(null)}
                     className="py-2 px-4 rounded-control bg-[#234536] text-white font-extrabold text-xs hover:bg-[#1c372b] transition shadow-xs"

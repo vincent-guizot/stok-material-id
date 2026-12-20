@@ -112,15 +112,15 @@ export default function ReportsPage({ subTab, setSubTab }) {
   const card = 'bg-white rounded-card border border-[#DEDCCF] shadow-card';
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <BarChart3 className="w-5 h-5" />
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <BarChart3 className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">Laporan Keuangan</h1>
-            <p className="text-xs text-[#625D53]">Pantau penjualan, piutang, dan kondisi stok toko.</p>
+            <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">Laporan Keuangan</h1>
+            <p className="text-[11px] text-[#625D53] leading-tight">Pantau penjualan, piutang, dan kondisi stok toko.</p>
           </div>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -144,7 +144,7 @@ export default function ReportsPage({ subTab, setSubTab }) {
 
       {isError && <div className="p-3 rounded-control bg-red-50 border border-red-200 text-xs font-bold text-[#C62828]">Gagal memuat laporan. Laporan hanya dapat dibuka oleh admin.</div>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
         <StatCard icon={ShoppingCart} iconBg="bg-emerald-50 text-[#16845B]" title="Total Penjualan" value={formatRupiah(t.sales || 0)} subtitle={`${t.count || 0} Transaksi`} />
         <StatCard icon={Receipt} iconBg="bg-amber-50 text-[#D97706]" title="Rata-rata per Transaksi" value={formatRupiah(t.average || 0)} subtitle={`Diskon ${formatRupiah(t.discount || 0)}`} />
         <StatCard icon={Wallet} iconBg="bg-emerald-50 text-[#16845B]" title="Diterima Langsung" value={formatRupiah(t.paid || 0)} subtitle={`Kasbon ${formatRupiah(t.debt || 0)}`} />
