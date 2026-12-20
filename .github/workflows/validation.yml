@@ -46,7 +46,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             applications/api/package-lock.json
-            client/package-lock.json
+            applications/ui/package-lock.json
       - name: Install server dependencies
         run: npm ci
         working-directory: applications/api
@@ -58,13 +58,16 @@ jobs:
         working-directory: applications/api
       - name: Install client dependencies
         run: npm ci
-        working-directory: client
+        working-directory: applications/ui
       - name: Audit client dependencies
         run: npm audit
-        working-directory: client
+        working-directory: applications/ui
       - name: Lint client
         run: npm run lint -- --deny-warnings
-        working-directory: client
+        working-directory: applications/ui
+      - name: Test client
+        run: npm test
+        working-directory: applications/ui
       - name: Build client
         run: npm run build
-        working-directory: client
+        working-directory: applications/ui
