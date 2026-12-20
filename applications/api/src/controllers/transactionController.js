@@ -69,9 +69,9 @@ export const checkout = async (req, res, next) => {
       if (existing) {
         return res.status(200).json({
           success: true,
-          duplicate: true,
           message: 'Transaksi ini sudah tersimpan sebelumnya.',
           data: await fullTransaction(existing.id),
+          meta: { duplicate: true },
         });
       }
     }
@@ -345,9 +345,9 @@ export const checkout = async (req, res, next) => {
       if (existing) {
         return res.status(200).json({
           success: true,
-          duplicate: true,
           message: 'Transaksi ini sudah tersimpan sebelumnya.',
           data: await fullTransaction(existing.id),
+          meta: { duplicate: true },
         });
       }
     }

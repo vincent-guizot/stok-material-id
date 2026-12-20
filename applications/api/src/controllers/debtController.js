@@ -4,7 +4,15 @@ import { sequelize, Customer, DebtPayment, User, Transaction } from '../models/i
 export const payDebt = async (req, res, next) => {
   const t = await sequelize.transaction();
   try {
-    const { customerId, amount, paymentMethod = 'CASH', transactionId, notes } = req.body;
+    const { customerId, amount, transactionId, notes } = req.body;
+    const paymentMethod = String(req.body.paymentMethod || 'CASH').trim().toUpperCase();
+    if (!['CASH', 'TRANSFER', 'QRIS'].includes(paymentMethod)) {
+      await t.rollback();
+      return res.status(400).json({
+        success: false,
+        message: 'Metode pembayaran cicilan harus CASH, TRANSFER, atau QRIS.',
+      });
+    }
 
     if (!customerId) {
       await t.rollback();
