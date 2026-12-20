@@ -48,12 +48,16 @@ describe('All API Endpoints Contract & Response Verification', () => {
   });
 
   describe('1. Health Check & Root API', () => {
-    it('GET /api/v1/health harus mengembalikan status online dan nama aplikasi', async () => {
+    it('GET /api/v1/health harus mengembalikan status online dan nama aplikasi dalam envelope 6-key', async () => {
       const res = await request(app).get('/api/v1/health');
       expect(res.status).toBe(200);
-      expect(res.body.status).toBe('online');
-      expect(res.body.appName).toBe('StokMaterial.id API');
-      expect(res.body.version).toBe('1.0.0');
+      expect(res.headers['x-request-id']).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe('online');
+      expect(res.body.data.appName).toBe('StokMaterial.id API');
+      expect(res.body.data.version).toBe('1.1.0');
+      expect(res.body.error).toBeNull();
+      expect(res.body.requestId).toBeDefined();
     });
   });
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import * as server from '../src/utils/money.js';
-import * as client from '../../client/src/utils/calc.js';
+import * as client from '../../ui/src/utils/calc.js';
 
 // Rumus tampilan kasir (client) harus identik dengan server. Jika salah satu diubah sendirian, test ini gagal.
 describe('Kesamaan rumus uang client <-> server', () => {
@@ -12,7 +12,7 @@ describe('Kesamaan rumus uang client <-> server', () => {
 
   it('badan kode kedua file identik (selain komentar header)', () => {
     const body = (f) => readFileSync(f, 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
-    expect(body(new URL('../../client/src/utils/calc.js', import.meta.url))).toBe(
+    expect(body(new URL('../../ui/src/utils/calc.js', import.meta.url))).toBe(
       body(new URL('../src/utils/money.js', import.meta.url)),
     );
   });

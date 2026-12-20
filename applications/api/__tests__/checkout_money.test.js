@@ -204,7 +204,7 @@ describe('Ketepatan hitungan uang di checkout (server = sumber kebenaran)', () =
     const b = await pay(body);
     expect(a.status).toBe(201);
     expect(b.status).toBe(200);
-    expect(b.body.duplicate).toBe(true);
+    expect(b.body.meta.duplicate).toBe(true);
     expect(b.body.data.invoiceNumber).toBe(a.body.data.invoiceNumber);
     expect(await stock()).toBe(900);
     expect(await Transaction.count({ where: { idempotencyKey: 'kunci-uji-0001' } })).toBe(1);
