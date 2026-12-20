@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api.js';
+import { useAuthStore } from '../store/useAuthStore.js';
+import { PERMISSIONS, canAccess } from '../utils/rbac.js';
 import { formatRupiah } from '../utils/formatters.js';
 import MaterialImage from '../components/MaterialImage.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -33,11 +35,18 @@ import {
 
 export default function InventoryPage({ subTab, setSubTab }) {
   const queryClient = useQueryClient();
+  const role = useAuthStore((st) => st.user?.role);
+  const isAdmin = role === 'admin';
+  const canStockIn = canAccess(role, PERMISSIONS.INVENTORY_STOCK_IN);
+  const canStockOut = canAccess(role, PERMISSIONS.INVENTORY_STOCK_OUT);
+  const canMutation = canAccess(role, PERMISSIONS.INVENTORY_MUTATION);
+  const canAdjust = canAccess(role, PERMISSIONS.INVENTORY_ADJUST);
+  const canOpname = canAccess(role, PERMISSIONS.INVENTORY_OPNAME);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   const [localTab, setLocalTab] = useState(urlTab || subTab || 'stock-list');
-  const activeTabKey = urlTab || subTab || localTab;
+  const rawTabKey = urlTab || subTab || localTab;
 
   const handleTabChange = (tabId) => {
     setLocalTab(tabId);
@@ -161,15 +170,17 @@ export default function InventoryPage({ subTab, setSubTab }) {
       return 0;
     });
 
-  // Sub-tab navigation tabs matching user request
+  // Sub-tab navigation filtered strictly by role permissions
   const subTabsList = [
-    { id: 'stock-list', label: 'Data Stok' },
-    { id: 'stock-in', label: 'Barang Masuk' },
-    { id: 'stock-out', label: 'Barang Keluar' },
-    { id: 'stock-mutation', label: 'Mutasi Stok' },
-    { id: 'stock-adjust', label: 'Penyesuaian Stok' },
-    { id: 'stock-opname', label: 'Opname Stok' },
-  ];
+    { id: 'stock-list', label: 'Data Stok', allowed: true },
+    { id: 'stock-in', label: 'Barang Masuk', allowed: canStockIn },
+    { id: 'stock-out', label: 'Barang Keluar', allowed: canStockOut },
+    { id: 'stock-mutation', label: 'Mutasi Stok', allowed: canMutation },
+    { id: 'stock-adjust', label: 'Penyesuaian Stok', allowed: canAdjust },
+    { id: 'stock-opname', label: 'Opname Stok', allowed: canOpname },
+  ].filter((t) => t.allowed);
+
+  const activeTabKey = subTabsList.some((t) => t.id === rawTabKey) ? rawTabKey : 'stock-list';
 
   const handleOpenStockIn = (product) => {
     setStockInPrefill(product || true);
@@ -191,19 +202,19 @@ export default function InventoryPage({ subTab, setSubTab }) {
 
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <Package className="w-5 h-5" />
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
+      {/* Compact Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Package className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">
-              Stok & Barang Masuk
+            <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">
+              Stok &amp; Barang Masuk
             </h1>
-            <p className="text-xs text-[#625D53]">
-              Kelola data material, pantau stok, lakukan barang masuk/keluar, dan atur harga.
+            <p className="text-[11px] text-[#625D53] leading-tight">
+              Pantau stok, barang masuk/keluar, mutasi, penyesuaian, dan opname fisik.
             </p>
           </div>
         </div>
@@ -233,13 +244,15 @@ export default function InventoryPage({ subTab, setSubTab }) {
             <span>Export Data</span>
           </button>
 
-          <button
-            onClick={() => handleOpenStockIn(null)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Barang Masuk (PO)</span>
-          </button>
+          {canStockIn && (
+            <button
+              onClick={() => handleOpenStockIn(null)}
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Barang Masuk (PO)</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -464,25 +477,37 @@ export default function InventoryPage({ subTab, setSubTab }) {
                             <StatusBadge status={statusType} />
                           </td>
                           <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center justify-center gap-1">
+                            {isAdmin ? (
+                              <div className="flex items-center justify-center gap-1">
+                                <button
+                                  onClick={() => {
+                                    setSelectedProduct(p);
+                                    setDrawerTab('edit');
+                                  }}
+                                  className="p-1.5 hover:bg-slate-200 rounded text-[#234536] transition"
+                                  title="Edit / Ubah Data (Buka Drawer)"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => setDeleteConfirmProduct(p)}
+                                  className="p-1.5 hover:bg-red-50 text-[#C62828] rounded transition"
+                                  title="Hapus Produk"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
                               <button
                                 onClick={() => {
                                   setSelectedProduct(p);
-                                  setDrawerTab('edit');
+                                  setDrawerTab('summary');
                                 }}
-                                className="p-1.5 hover:bg-slate-200 rounded text-[#234536] transition"
-                                title="Edit / Ubah Data (Buka Drawer)"
+                                className="px-2 py-1 rounded border border-[#DEDCCF] bg-white hover:bg-[#F7F4ED] text-[11px] font-bold text-[#234536] transition"
                               >
-                                <Edit2 className="w-3.5 h-3.5" />
+                                Detail
                               </button>
-                              <button
-                                onClick={() => setDeleteConfirmProduct(p)}
-                                className="p-1.5 hover:bg-red-50 text-[#C62828] rounded transition"
-                                title="Hapus Produk"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -600,11 +625,11 @@ export default function InventoryPage({ subTab, setSubTab }) {
               {/* Drawer Tabs */}
               <div className="flex border-b border-[#DEDCCF] px-4 bg-white text-xs">
                 {[
-                  { id: 'summary', label: 'Ringkasan' },
-                  { id: 'mutations', label: 'Mutasi' },
-                  { id: 'pricing', label: 'Tingkat Harga' },
-                  { id: 'edit', label: 'Edit Info' },
-                ].map((tab) => (
+                  { id: 'summary', label: 'Ringkasan', allowed: true },
+                  { id: 'mutations', label: 'Mutasi', allowed: true },
+                  { id: 'pricing', label: 'Tingkat Harga', allowed: true },
+                  { id: 'edit', label: 'Edit Info', allowed: isAdmin },
+                ].filter((tab) => tab.allowed).map((tab) => (
                   <button
                     key={tab.id}
                     onClick={() => setDrawerTab(tab.id)}
@@ -677,25 +702,31 @@ export default function InventoryPage({ subTab, setSubTab }) {
                       </div>
                     </div>
 
-                    <div className="space-y-2 pt-2">
-                      <h4 className="font-extrabold text-[#252922]">Aksi Cepat Material</h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => handleOpenStockIn(selectedProduct)}
-                          className="flex items-center justify-center gap-1.5 p-2.5 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control font-bold"
-                        >
-                          <ArrowDownLeft className="w-4 h-4" />
-                          <span>Barang Masuk</span>
-                        </button>
-                        <button
-                          onClick={() => handleOpenAdjust(selectedProduct)}
-                          className="flex items-center justify-center gap-1.5 p-2.5 bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] text-[#252922] rounded-control font-bold"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                          <span>Opname / Koreksi</span>
-                        </button>
+                    {(canStockIn || canAdjust) && (
+                      <div className="space-y-2 pt-2">
+                        <h4 className="font-extrabold text-[#252922]">Aksi Cepat Material</h4>
+                        <div className={`grid gap-2 ${canStockIn && canAdjust ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                          {canStockIn && (
+                            <button
+                              onClick={() => handleOpenStockIn(selectedProduct)}
+                              className="flex items-center justify-center gap-1.5 p-2.5 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control font-bold"
+                            >
+                              <ArrowDownLeft className="w-4 h-4" />
+                              <span>Barang Masuk</span>
+                            </button>
+                          )}
+                          {canAdjust && (
+                            <button
+                              onClick={() => handleOpenAdjust(selectedProduct)}
+                              className="flex items-center justify-center gap-1.5 p-2.5 bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] text-[#252922] rounded-control font-bold"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                              <span>Opname / Koreksi</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 )}
 
@@ -793,16 +824,22 @@ export default function InventoryPage({ subTab, setSubTab }) {
 
               {/* Drawer Footer */}
               <div className="p-4 border-t border-[#DEDCCF] bg-[#F7F4ED] flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeleteConfirmProduct(selectedProduct);
-                  }}
-                  className="flex items-center gap-1.5 text-xs font-bold text-[#C62828] hover:bg-red-50 p-2 rounded-control transition"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Hapus Material</span>
-                </button>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteConfirmProduct(selectedProduct);
+                    }}
+                    className="flex items-center gap-1.5 text-xs font-bold text-[#C62828] hover:bg-red-50 p-2 rounded-control transition"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Hapus Material</span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-semibold text-[#8C877D]">
+                    Mode lihat detail
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setSelectedProduct(null)}
