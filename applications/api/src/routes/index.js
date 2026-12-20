@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import observabilityRoutes from '../observability/observabilityRoutes.js';
 import authRoutes from './authRoutes.js';
 import categoryRoutes from './categoryRoutes.js';
 import productRoutes from './productRoutes.js';
@@ -21,6 +22,7 @@ import settingRoutes from './settingRoutes.js';
 
 const router = Router();
 
+router.use('/', observabilityRoutes);
 router.use('/auth', authRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
@@ -40,14 +42,5 @@ router.use('/help', helpRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/backup', backupRoutes);
 router.use('/settings', settingRoutes);
-
-router.get('/health', (req, res) => {
-  res.json({
-    status: 'online',
-    appName: 'StokMaterial.id API',
-    version: '1.0.0',
-    timestamp: new Date().toISOString(),
-  });
-});
 
 export default router;
