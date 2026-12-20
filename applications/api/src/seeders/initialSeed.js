@@ -45,7 +45,41 @@ async function ensure(Model, rows, keyFn, where) {
 
 async function seedMaster() {
   const hashes = await Promise.all(USERS.map((u) => bcrypt.hash(u.password, 10)));
-  const users = await ensure(User, USERS.map((u, i) => ({ ...u, password: hashes[i] })), (r) => r.username);
+  const existingUsers = await User.findAll();
+  const userByUsername = new Map(existingUsers.map((r) => [r.username.toLowerCase(), r]));
+  const userByEmail = new Map(
+    existingUsers.filter((r) => r.email).map((r) => [r.email.toLowerCase(), r]),
+  );
+  const createdUsers = [];
+  for (let i = 0; i < USERS.length; i += 1) {
+    const u = USERS[i];
+    const existing = userByEmail.get(u.email.toLowerCase()) || userByUsername.get(u.username.toLowerCase());
+    if (existing) {
+      await existing.update({
+        name: u.name,
+        username: u.username,
+        email: u.email,
+        role: u.role,
+        password: hashes[i],
+        isActive: true,
+      });
+      userByUsername.set(u.username.toLowerCase(), existing);
+      userByEmail.set(u.email.toLowerCase(), existing);
+    } else {
+      const created = await User.create({
+        name: u.name,
+        username: u.username,
+        email: u.email,
+        role: u.role,
+        password: hashes[i],
+        isActive: true,
+      });
+      createdUsers.push(created);
+      userByUsername.set(u.username.toLowerCase(), created);
+      userByEmail.set(u.email.toLowerCase(), created);
+    }
+  }
+  const users = { map: userByUsername, created: createdUsers };
   const cats = await ensure(Category, CATEGORIES, (r) => r.name);
   const brands = await ensure(Brand, BRANDS, (r) => r.name);
   const sups = await ensure(Supplier, SUPPLIERS, (r) => r.code);
@@ -102,9 +136,10 @@ async function seedDemo({ users, prods, sups, custs, createdSkus }) {
   }
   const rand = rng(20260101);
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
-  const admin = users.get('admin');
-  const kasir = users.get('kasir');
-  const gudang = users.get('gudang');
+  const allUserList = [...users.values()];
+  const admin = users.get('vincent') || users.get('admin') || allUserList.find((u) => u.role === 'admin');
+  const kasir = users.get('dino') || allUserList.find((u) => u.role === 'cashier') || admin;
+  const gudang = users.get('dina') || allUserList.find((u) => u.role === 'warehouse') || admin;
   const setting = await Setting.findByPk('system_settings');
   const taxRate = parseFloat(setting.taxRate) || 0;
 
@@ -333,7 +368,13 @@ export async function runSeeder() {
   log('Mengisi data awal...');
   const master = await seedMaster();
   await seedDemo(master);
-  log('Selesai. Login: admin/admin123, kasir/kasir123, gudang/gudang123');
+  log('Selesai. 5 akun default (password: 123): vincent@owner.com, admin@mail.com, tests@mail.com, dino@mail.com, dina@mail.com');
+}
+
+export async function undoSeeder() {
+  const emails = USERS.map((u) => u.email);
+  await User.destroy({ where: { email: emails } });
+  log('Akun default seeder dihapus.');
 }
 
 // Jalan langsung: node src/seeders/initialSeed.js

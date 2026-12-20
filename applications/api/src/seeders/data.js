@@ -1,4 +1,6 @@
 // Data master & demo untuk seeder. Semua berasal dari sini, tidak ada data dummy di client.
+import { DEFAULT_SEED_USERS } from '../constants/index.js';
+
   export const PRODUCTS = [
     {
       sku: "SMN-GRS-50",
@@ -335,11 +337,7 @@ export const SUPPLIERS = [
 ];
 
 
-export const USERS = [
-  { name: 'Vincent G (Owner)', username: 'admin', password: 'admin123', role: 'admin' },
-  { name: 'Nova Philly (Kasir 1)', username: 'kasir', password: 'kasir123', role: 'cashier' },
-  { name: 'Novo Phillia (Staf Gudang)', username: 'gudang', password: 'gudang123', role: 'warehouse' },
-];
+export const USERS = DEFAULT_SEED_USERS;
 
 export const CATEGORIES = [
   { name: 'Semen & Mortar', icon: '🧱' }, { name: 'Bata & Hebel', icon: '🏗️' }, { name: 'Besi & Baja Ringan', icon: '⛓️' },
