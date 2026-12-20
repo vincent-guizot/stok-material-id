@@ -140,15 +140,15 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
 
   // Reusable Cart Content renderer for both desktop column & mobile bottom sheet
   const renderCartContent = (isMobile = false) => (
-    <div className="flex flex-col h-full w-full bg-white select-none">
+    <div className="flex flex-col h-full min-h-0 w-full bg-white select-none overflow-hidden">
       {/* Cart Header */}
-      <div className="p-4 border-b border-[#DEDCCF] flex items-center justify-between">
+      <div className="px-3 py-2.5 border-b border-[#DEDCCF] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <ShoppingCart className="w-5 h-5 text-[#234536]" />
-          <h2 className="font-extrabold text-sm text-[#252922]">
+          <ShoppingCart className="w-4 h-4 text-[#234536]" />
+          <h2 className="font-extrabold text-xs text-[#252922] uppercase tracking-wide">
             Keranjang Belanja
           </h2>
-          <span className="w-5 h-5 rounded-full bg-[#234536] text-white text-xs font-bold flex items-center justify-center">
+          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#234536] text-white text-[11px] font-bold flex items-center justify-center">
             {items.length}
           </span>
         </div>
@@ -157,10 +157,10 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
           {items.length > 0 && (
             <button
               onClick={clearCart}
-              className="flex items-center gap-1 text-xs font-bold text-[#C62828] hover:underline"
+              className="flex items-center gap-1 text-[11px] font-bold text-[#C62828] hover:underline"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Hapus Semua</span>
+              <Trash2 className="w-3 h-3" />
+              <span>Kosongkan</span>
             </button>
           )}
 
@@ -169,58 +169,55 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
               onClick={() => setIsMobileCartOpen(false)}
               className="p-1 text-[#8C877D] hover:text-[#252922] rounded transition ml-1"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
 
-      {/* Cart Items List */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[160px]">
+      {/* Cart Items List — ALWAYS independently scrollable, never clips bottom CTA */}
+      <div
+        data-testid="cart-items-scroll"
+        className="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-2"
+      >
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-48 text-center text-[#8C877D] space-y-2">
-            <div className="w-12 h-12 rounded-full bg-[#F7F4ED] flex items-center justify-center text-xl">
+          <div className="flex flex-col items-center justify-center h-full min-h-[120px] text-center text-[#8C877D] space-y-1.5">
+            <div className="w-10 h-10 rounded-full bg-[#F7F4ED] flex items-center justify-center text-lg">
               🛒
             </div>
             <div className="text-xs font-bold text-[#252922]">
               Keranjang Masih Kosong
             </div>
-            <div className="text-[11px] text-[#625D53] max-w-xs">
-              Klik tombol{" "}
-              <span className="font-bold text-[#234536]">+ Tambah</span> pada
-              katalog material untuk memasukkan barang.
+            <div className="text-[11px] text-[#625D53] max-w-[220px]">
+              Klik <span className="font-bold text-[#234536]">+ Tambah</span> atau satuan pada katalog.
             </div>
           </div>
         ) : (
           items.map((item) => (
             <div
               key={`${item.productId}-${item.unitId}`}
-              className="p-2.5 rounded-card bg-[#F7F4ED]/50 border border-[#DEDCCF] flex items-center justify-between gap-2.5 hover:bg-[#F7F4ED] transition"
+              className="p-2 rounded-control bg-[#F7F4ED]/60 border border-[#DEDCCF] flex items-center justify-between gap-2 hover:bg-[#F7F4ED] transition"
             >
               {/* Thumb + Info */}
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 <MaterialImage
                   name={item.productName}
                   sku={item.sku}
-                  className="w-10 h-10 shrink-0"
+                  className="w-8 h-8 shrink-0"
                 />
                 <div className="min-w-0">
-                  <div className="font-extrabold text-xs text-[#252922] truncate">
+                  <div className="font-extrabold text-xs text-[#252922] truncate leading-tight">
                     {item.productName}
                   </div>
-                  <div className="text-[10px] text-[#8C877D] font-mono truncate">
-                    {item.sku}
-                  </div>
-
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="px-1.5 py-0.5 rounded bg-white border border-[#DEDCCF] text-[10px] font-bold text-[#252922]">
+                  <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <span className="px-1.5 py-0.2 rounded bg-white border border-[#DEDCCF] text-[10px] font-bold text-[#252922]">
                       {item.unitName}
                     </span>
-                    <span className="text-xs font-bold text-[#252922]">
+                    <span className="text-[11px] font-bold text-[#625D53]">
                       {formatRupiah(item.unitPrice)}
                     </span>
                     {item.tierLabel && (
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-[10px] font-bold text-[#16845B]" title="Harga grosir otomatis">
+                      <span className="px-1 py-0.2 rounded bg-emerald-100 text-[9px] font-bold text-[#16845B]" title="Harga grosir otomatis">
                         {item.tierLabel}
                       </span>
                     )}
@@ -230,12 +227,13 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
 
               {/* Qty Steppers & Subtotal */}
               <div className="flex flex-col items-end gap-1 shrink-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <button
                     onClick={() =>
                       updateQty(item.productId, item.unitId, item.qty - 1)
                     }
                     className="w-6 h-6 rounded bg-white hover:bg-slate-100 border border-[#DEDCCF] flex items-center justify-center text-[#252922] font-bold"
+                    aria-label={`Kurangi ${item.productName}`}
                   >
                     <Minus className="w-3 h-3" />
                   </button>
@@ -247,13 +245,15 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
                       updateQty(item.productId, item.unitId, item.qty + 1)
                     }
                     className="w-6 h-6 rounded bg-white hover:bg-slate-100 border border-[#DEDCCF] flex items-center justify-center text-[#252922] font-bold"
+                    aria-label={`Tambah ${item.productName}`}
                   >
                     <Plus className="w-3 h-3" />
                   </button>
 
                   <button
                     onClick={() => removeItem(item.productId, item.unitId)}
-                    className="p-1 text-[#C62828] hover:bg-red-50 rounded transition ml-1"
+                    className="p-1 text-[#C62828] hover:bg-red-50 rounded transition"
+                    aria-label={`Hapus ${item.productName}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -269,14 +269,11 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
       </div>
 
       {/* Customer / Project Selector */}
-      <div className="p-4 border-t border-[#DEDCCF] bg-[#F7F4ED]/60 space-y-2">
-        <label className="text-[11px] font-bold text-[#625D53] flex items-center gap-1">
-          <User className="w-3.5 h-3.5 text-[#234536]" />
-          <span>Pelanggan / Proyek (Opsional)</span>
-        </label>
-
-        <div className="flex gap-2">
+      <div className="px-3 py-2 border-t border-[#DEDCCF] bg-[#F7F4ED]/60 space-y-1.5 shrink-0">
+        <div className="flex items-center gap-2">
+          <User className="w-3.5 h-3.5 text-[#234536] shrink-0" />
           <select
+            aria-label="Pilih Pelanggan atau Proyek"
             value={selectedCustomer?.id || ""}
             onChange={(e) => {
               const c = customers.find(
@@ -284,7 +281,7 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
               );
               setCustomer(c || null);
             }}
-            className="flex-1 p-2 bg-white border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
+            className="flex-1 py-1.5 px-2 bg-white border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
           >
             <option value="">Pembeli Umum (Cash / Langsung)</option>
             {customers.map((c) => (
@@ -299,17 +296,10 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
       </div>
 
       {/* Calculation Summary & Payment CTA */}
-      <div className="p-4 border-t border-[#DEDCCF] bg-white space-y-3">
-        <div className="space-y-1.5 text-xs">
+      <div className="px-3 py-2.5 border-t border-[#DEDCCF] bg-white space-y-2 shrink-0">
+        <div className="space-y-1 text-xs">
           <div className="flex justify-between text-[#625D53]">
-            <span>Total Item</span>
-            <span className="font-bold text-[#252922]">
-              {items.length} Jenis ({getItemCount()} Pcs)
-            </span>
-          </div>
-
-          <div className="flex justify-between text-[#625D53]">
-            <span>Subtotal</span>
+            <span>Subtotal ({items.length} jenis / {getItemCount()} item)</span>
             <span className="font-bold text-[#252922]">
               {formatRupiah(subtotal)}
             </span>
@@ -324,10 +314,10 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
                 max="100"
                 value={discount}
                 onChange={(e) => setDiscount(e.target.value)}
-                className="w-12 text-center py-0.5 px-1 bg-[#F7F4ED] border border-[#DEDCCF] rounded text-xs font-bold text-[#252922]"
+                className="w-11 text-center py-0.5 px-1 bg-[#F7F4ED] border border-[#DEDCCF] rounded text-xs font-bold text-[#252922]"
               />
-              <span className="font-bold text-xs">%</span>
-              <span className="font-bold text-[#C62828] ml-2">
+              <span className="font-bold text-[11px]">%</span>
+              <span className="font-bold text-[#C62828] ml-1.5">
                 - {formatRupiah(discountAmount)}
               </span>
             </div>
@@ -335,67 +325,115 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
 
           {taxRate > 0 && (
             <div className="flex justify-between text-[#625D53]">
-              <span>Pajak (PPN {taxRate}%)</span>
+              <span>PPN ({taxRate}%)</span>
               <span className="font-bold text-[#252922]">
                 {formatRupiah(taxAmount)}
               </span>
             </div>
           )}
 
-          <div className="pt-2 border-t border-[#DEDCCF] flex items-baseline justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-[#252922]">
+          <div className="pt-1.5 border-t border-[#DEDCCF] flex items-baseline justify-between">
+            <span className="text-[11px] font-black uppercase tracking-wider text-[#252922]">
               TOTAL BELANJA
             </span>
-            <span className="text-2xl font-black text-[#234536] tracking-tight">
+            <span className="text-xl font-black text-[#234536] tracking-tight">
               {formatRupiah(total)}
             </span>
           </div>
         </div>
 
-        {/* CTA: Lanjut ke Pembayaran (F2) */}
+        {/* CTA: Lanjut ke Pembayaran (F10) — always visible */}
         <button
           onClick={() => {
             if (isMobile) setIsMobileCartOpen(false);
             handleProceed();
           }}
           disabled={items.length === 0}
-          className="w-full py-3.5 px-4 rounded-control bg-[#234536] hover:bg-[#1c372b] active:scale-[0.99] text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full py-2.5 px-3 rounded-control bg-[#234536] hover:bg-[#1c372b] active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <CreditCard className="w-4 h-4" />
           <span>Lanjut ke Pembayaran (F10)</span>
-          <ArrowRight className="w-4 h-4 ml-1" />
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="relative flex flex-col h-full w-full overflow-hidden bg-[#F7F4ED]">
-      {/* Judul + kategori selebar layar (seperti mockup) */}
-      <div className="p-4 sm:p-5 pb-3 bg-white border-b border-[#DEDCCF] space-y-3 sm:space-y-4 shrink-0">
-          {/* Header Title */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-              <ShoppingCart className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">
-                Kasir Penjualan
+    <div className="relative flex flex-col lg:flex-row flex-1 h-full min-h-0 w-full overflow-hidden bg-[#F7F4ED]">
+      {/* LEFT COLUMN: Compact Toolbar + Category Pills + Scrollable Catalog */}
+      <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden min-w-0">
+        {/* Ultra-compact POS Toolbar (Single Row) */}
+        <div className="px-3 py-2 bg-white border-b border-[#DEDCCF] shrink-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 pr-2 border-r border-[#DEDCCF] shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0">
+                <ShoppingCart className="w-3.5 h-3.5" />
+              </div>
+              <h1 className="text-sm font-extrabold text-[#252922] tracking-tight whitespace-nowrap">
+                Kasir
               </h1>
-              <p className="text-xs text-[#625D53]">
-                Pilih barang material, tambahkan ke keranjang, lalu lanjut ke
-                pembayaran.
-              </p>
+            </div>
+
+            <div className="relative flex-1 min-w-[160px]">
+              <Search className="w-3.5 h-3.5 text-[#8C877D] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Cari barang / SKU di kasir..."
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                className="w-full pl-8 pr-2.5 py-1.5 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-semibold text-[#252922] focus:outline-none focus:border-[#234536] focus:bg-white transition"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                className="px-2 py-1.5 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
+              >
+                <option value="all">Semua Merek</option>
+                {brandList.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-2 py-1.5 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
+              >
+                <option value="popular">Terlaris</option>
+                <option value="price-low">Termurah</option>
+                <option value="price-high">Termahal</option>
+              </select>
+
+              <div className="flex items-center border border-[#DEDCCF] rounded-control overflow-hidden bg-[#F7F4ED]">
+                <button
+                  onClick={() => setViewMode("grid")}
+                  aria-label="Tampilan Grid"
+                  className={`p-1.5 ${viewMode === "grid" ? "bg-[#234536] text-white" : "text-[#625D53] hover:text-[#252922]"}`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => setViewMode("list")}
+                  aria-label="Tampilan Daftar"
+                  className={`p-1.5 ${viewMode === "list" ? "bg-[#234536] text-white" : "text-[#625D53] hover:text-[#252922]"}`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Horizontal Category Carousel */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {/* Single-line Horizontal Category Pills (High Speed, Zero Bloat) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
             <button
               onClick={() => setSelectedCategory(null)}
-              className={`flex flex-col items-center gap-1 min-w-[84px] px-3 py-2 rounded-control text-[11px] font-bold whitespace-nowrap transition ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition shrink-0 ${
                 selectedCategory === null
-                  ? "bg-[#234536] text-white shadow-xs"
+                  ? "bg-[#234536] text-white shadow-2xs"
                   : "bg-[#F7F4ED] hover:bg-[#ECEAE2] text-[#252922] border border-[#DEDCCF]"
               }`}
             >
@@ -411,9 +449,9 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
                   onClick={() =>
                     setSelectedCategory(isSelected ? null : cat.id)
                   }
-                  className={`flex flex-col items-center gap-1 min-w-[84px] px-3 py-2 rounded-control text-[11px] font-bold whitespace-nowrap transition ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition shrink-0 ${
                     isSelected
-                      ? "bg-[#234536] text-white shadow-xs"
+                      ? "bg-[#234536] text-white shadow-2xs"
                       : "bg-[#F7F4ED] hover:bg-[#ECEAE2] text-[#252922] border border-[#DEDCCF]"
                   }`}
                 >
@@ -423,67 +461,10 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
               );
             })}
           </div>
-
-      </div>
-
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-      <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
-        <div className="px-4 sm:px-5 py-3 bg-white border-b border-[#DEDCCF] shrink-0">
-          {/* Search, Brand, Sort, View Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className="w-3.5 h-3.5 text-[#8C877D] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Cari produk di kasir..."
-                value={localSearch}
-                onChange={(e) => setLocalSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-semibold text-[#252922] focus:outline-none focus:border-[#234536] focus:bg-white transition"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <select
-                value={selectedBrand}
-                onChange={(e) => setSelectedBrand(e.target.value)}
-                className="px-2.5 py-1.5 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
-              >
-                <option value="all">Semua Merek</option>
-                {brandList.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
-
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="px-2.5 py-1.5 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
-              >
-                <option value="popular">Urutkan: Terlaris</option>
-                <option value="price-low">Harga: Rendah ke Tinggi</option>
-                <option value="price-high">Harga: Tinggi ke Rendah</option>
-              </select>
-
-              <div className="flex items-center border border-[#DEDCCF] rounded-control overflow-hidden bg-[#F7F4ED]">
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={`p-1.5 ${viewMode === "grid" ? "bg-[#234536] text-white" : "text-[#625D53] hover:text-[#252922]"}`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`p-1.5 ${viewMode === "list" ? "bg-[#234536] text-white" : "text-[#625D53] hover:text-[#252922]"}`}
-                >
-                  <List className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
 
-        {/* Product Catalog Grid - Responsive and fully visible */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 pb-24 lg:pb-5">
+        {/* Product Catalog Grid - High Density & Fast Click */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 pb-24 lg:pb-3">
           {isProductsLoading ? (
             <div className="flex items-center justify-center h-64 text-xs font-bold text-[#625D53]">
               Memuat katalog material konstruksi...
@@ -625,8 +606,8 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
               </div>
             </div>
           ) : (
-            /* Grid View Mode */
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            /* Grid View Mode — Compact High-Density Cashier Cards */
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5">
               {displayProducts.map((prod) => {
                 const units = prod.units || [];
                 const selectedUnit = units[units.length - 1] ||
@@ -646,61 +627,52 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
                 return (
                   <div
                     key={prod.id}
-                    className="bg-white rounded-card border border-[#DEDCCF] p-3.5 flex flex-col justify-between shadow-card hover:border-[#234536] hover:shadow-card-hover transition relative group"
+                    className="bg-white rounded-card border border-[#DEDCCF] p-2.5 flex flex-col justify-between shadow-card hover:border-[#234536] hover:shadow-card-hover transition relative group"
                   >
-                    {/* Top Terlaris Pill */}
-                    {isPopular && (
-                      <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#C6A46A]/20 border border-[#C6A46A]/40 text-[#92400E] text-[10px] font-extrabold">
-                        <span>⭐</span>
-                        <span>Terlaris</span>
-                      </div>
-                    )}
-
-                    {/* Product Image / Illustration */}
-                    <div className="w-full h-28 sm:h-32 flex items-center justify-center p-2">
+                    {/* Compact Top Row: Thumbnail + Name/SKU/Stock */}
+                    <div className="flex items-start gap-2">
                       <MaterialImage
                         name={prod.name}
                         sku={prod.sku}
-                        className="w-full h-full max-h-24 sm:max-h-28"
+                        className="w-12 h-12 shrink-0 rounded-lg"
                       />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-1">
+                          <h3 className="font-extrabold text-xs text-[#252922] line-clamp-2 leading-tight">
+                            {prod.name}
+                          </h3>
+                          {isPopular && (
+                            <span title="Terlaris" className="text-[10px] shrink-0">⭐</span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-[#8C877D] font-mono truncate">
+                          {prod.sku}
+                        </div>
+                        <div className="text-[10px] font-extrabold text-[#16845B] truncate mt-0.5">
+                          {isOutOfStock ? (
+                            <span className="text-[#C62828]">Stok Habis</span>
+                          ) : (
+                            <span>
+                              Stok: {prod.humanReadableStock || `${prod.currentStockBase} ${prod.baseUnit}`}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
-                    {/* Info */}
-                    <div className="mt-2 space-y-1">
-                      <h3 className="font-extrabold text-xs text-[#252922] line-clamp-2 leading-tight">
-                        {prod.name}
-                      </h3>
-                      <div className="text-[10px] text-[#8C877D] font-mono">
-                        {prod.sku}
-                      </div>
-
-                      {/* Stock in Green */}
-                      <div className="text-[11px] font-extrabold text-[#16845B]">
-                        {isOutOfStock ? (
-                          <span className="text-[#C62828]">Stok Habis</span>
-                        ) : (
-                          <span>
-                            Stok:{" "}
-                            {prod.humanReadableStock ||
-                              `${prod.currentStockBase} ${prod.baseUnit}`}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Price & Unit selection */}
-                      <div className="pt-2 flex items-baseline justify-between gap-1">
-                        <div className="text-base font-black text-[#252922] tracking-tight">
+                    {/* Price & Multi-Unit Quick Chips */}
+                    <div className="mt-2 space-y-1.5">
+                      <div className="flex items-baseline justify-between gap-1">
+                        <div className="text-sm font-black text-[#252922] tracking-tight">
                           {formatRupiah(selectedUnit.sellPrice)}
                         </div>
-
-                        <span className="px-2 py-0.5 rounded bg-[#F7F4ED] border border-[#DEDCCF] text-[11px] font-bold text-[#625D53]">
+                        <span className="px-1.5 py-0.5 rounded bg-[#F7F4ED] border border-[#DEDCCF] text-[10px] font-bold text-[#625D53] truncate max-w-[95px]">
                           {selectedUnit.unitName}
                         </span>
                       </div>
 
-                      {/* Multi-unit alternative chips if product has > 1 unit */}
                       {units.length > 1 && (
-                        <div className="flex flex-wrap gap-1 pt-1">
+                        <div className="flex flex-wrap gap-1">
                           {units.map((u) => (
                             <button
                               key={u.id}
@@ -722,7 +694,7 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
                     <button
                       onClick={() => addItem(prod, selectedUnit)}
                       disabled={isOutOfStock && !allowMinusStock}
-                      className="mt-3 w-full py-2 px-3 rounded-control bg-[#234536] hover:bg-[#1c372b] active:scale-[0.98] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                      className="mt-2 w-full py-1.5 px-2.5 rounded-control bg-[#234536] hover:bg-[#1c372b] active:scale-[0.98] text-white text-xs font-extrabold flex items-center justify-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Tambah</span>
@@ -736,11 +708,10 @@ export default function POSPage({ onProceedToPayment, globalSearch }) {
       </div>
 
       {/* ============================================================ */}
-      {/* DESKTOP RIGHT COLUMN: KERANJANG BELANJA (Visible on lg+)     */}
+      {/* DESKTOP RIGHT COLUMN: FULL-HEIGHT SCROLLABLE KERANJANG       */}
       {/* ============================================================ */}
-      <div className="hidden lg:flex flex-col w-[380px] xl:w-[420px] 2xl:w-[440px] border-l border-[#DEDCCF] h-full shrink-0 bg-white">
+      <div className="hidden lg:flex flex-col w-[340px] xl:w-[380px] border-l border-[#DEDCCF] h-full min-h-0 shrink-0 bg-white overflow-hidden">
         {renderCartContent(false)}
-      </div>
       </div>
 
       {/* ============================================================ */}

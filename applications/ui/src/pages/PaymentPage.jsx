@@ -226,19 +226,19 @@ export default function PaymentPage({ onBackToPOS }) {
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <CreditCard className="w-5 h-5" />
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
+      {/* Compact Header bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <CreditCard className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">
+            <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">
               Pembayaran
             </h1>
-            <p className="text-xs text-[#625D53]">
-              Pilih metode pembayaran, pastikan jumlah sesuai, lalu selesaikan transaksi.
+            <p className="text-[11px] text-[#625D53] leading-tight">
+              Pilih metode bayar, pastikan nominal sesuai, lalu selesaikan transaksi.
             </p>
           </div>
         </div>
@@ -268,11 +268,11 @@ export default function PaymentPage({ onBackToPOS }) {
       )}
 
       {/* Two columns layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left Column: Detail Transaksi & Metode Pembayaran */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 space-y-3.5">
           {/* Detail Transaksi Card */}
-          <div className="bg-white rounded-card border border-[#DEDCCF] p-5 shadow-card">
+          <div className="bg-white rounded-card border border-[#DEDCCF] p-3.5 shadow-card">
             <div className="flex items-center justify-between pb-3 border-b border-[#DEDCCF] mb-4">
               <div className="text-sm font-extrabold text-[#252922] flex items-center gap-2">
                 <span>🛒</span>
