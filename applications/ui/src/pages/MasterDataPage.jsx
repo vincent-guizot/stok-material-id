@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { parseCsv, pick, toNum } from '../utils/csv.js';
 import api from '../services/api.js';
+import { useAuthStore } from '../store/useAuthStore.js';
+import { PERMISSIONS, canAccess } from '../utils/rbac.js';
 import { formatRupiah } from '../utils/formatters.js';
 import MaterialImage from '../components/MaterialImage.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -32,10 +34,13 @@ import {
 
 export default function MasterDataPage({ subTab, setSubTab }) {
   const queryClient = useQueryClient();
+  const role = useAuthStore((st) => st.user?.role);
+  const isAdmin = canAccess(role, PERMISSIONS.MANAGE_PRODUCTS);
+  const canManageCustomers = canAccess(role, PERMISSIONS.MANAGE_CUSTOMERS);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   const [localTab, setLocalTab] = useState(urlTab || subTab || 'products');
-  const activeTabKey = urlTab || subTab || localTab;
+  const rawTabKey = urlTab || subTab || localTab;
 
   const handleTabChange = (tabId) => {
     setLocalTab(tabId);
@@ -415,14 +420,16 @@ export default function MasterDataPage({ subTab, setSubTab }) {
   };
 
   const subMenus = [
-    { id: 'products', label: 'Data Produk' },
-    { id: 'categories', label: 'Kategori' },
-    { id: 'brands', label: 'Merek' },
-    { id: 'units', label: 'Satuan & Konversi' },
-    { id: 'wholesale', label: 'Harga Grosir' },
-    { id: 'customers', label: 'Pelanggan' },
-    { id: 'suppliers', label: 'Supplier' },
-  ];
+    { id: 'products', label: 'Data Produk', allowed: true },
+    { id: 'categories', label: 'Kategori', allowed: true },
+    { id: 'brands', label: 'Merek', allowed: true },
+    { id: 'units', label: 'Satuan & Konversi', allowed: true },
+    { id: 'wholesale', label: 'Harga Grosir', allowed: true },
+    { id: 'customers', label: 'Pelanggan', allowed: canAccess(role, PERMISSIONS.PAGE_DEBTS) },
+    { id: 'suppliers', label: 'Supplier', allowed: canAccess(role, PERMISSIONS.PAGE_SUPPLIERS) },
+  ].filter((t) => t.allowed);
+
+  const activeTabKey = subMenus.some((t) => t.id === rawTabKey) ? rawTabKey : 'products';
 
   // Dynamic master data states
   // Merek tersimpan di server (/brands)
@@ -504,31 +511,38 @@ export default function MasterDataPage({ subTab, setSubTab }) {
     : [];
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <Database className="w-5 h-5" />
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
+      {/* Compact Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Database className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">
+            <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">
               Master Data Toko
             </h1>
-            <p className="text-xs text-[#625D53]">
-              Kelola data produk, kategori, satuan konversi, harga grosir, dan relasi mitra.
+            <p className="text-[11px] text-[#625D53] leading-tight">
+              Kelola produk, kategori, merek, satuan konversi, harga grosir, dan mitra.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => importFileRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] transition shadow-xs cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5 text-[#234536]" />
-            <span>Import Excel</span>
-          </button>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {!isAdmin && (
+            <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+              Mode Lihat (Khusus Admin untuk ubah Master)
+            </span>
+          )}
+          {isAdmin && (
+            <button
+              onClick={() => importFileRef.current?.click()}
+              className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] transition shadow-xs cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#234536]" />
+              <span>Import Excel</span>
+            </button>
+          )}
 
           <button
             onClick={() => {
@@ -554,13 +568,15 @@ export default function MasterDataPage({ subTab, setSubTab }) {
             <span>Export Excel</span>
           </button>
 
-          <button
-            onClick={handleOpenAdd}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Tambah Produk</span>
-          </button>
+          {isAdmin && (
+            <button
+              onClick={handleOpenAdd}
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Produk</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -723,8 +739,8 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                           return (
                             <tr
                               key={p.id}
-                              onClick={() => handleRowClick(p)}
-                              className="hover:bg-[#F7F4ED]/60 transition cursor-pointer"
+                              onClick={() => isAdmin && handleRowClick(p)}
+                              className={`hover:bg-[#F7F4ED]/60 transition ${isAdmin ? 'cursor-pointer' : ''}`}
                             >
                               <td className="py-3 px-3 text-[#8C877D] font-medium">{(curPage - 1) * PAGE_SIZE + idx + 1}</td>
                               <td className="py-3 px-3">
@@ -763,22 +779,26 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                                 <StatusBadge status={status} />
                               </td>
                               <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                                <div className="flex items-center justify-center gap-1">
-                                  <button
-                                    onClick={(e) => handleEditClick(p, e)}
-                                    title="Edit Produk"
-                                    className="p-1.5 hover:bg-slate-200 rounded text-[#234536] transition"
-                                  >
-                                    <Edit2 className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={(e) => handleDeleteClick(p, e)}
-                                    title="Hapus Produk"
-                                    className="p-1.5 hover:bg-red-50 rounded text-[#C62828] transition"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
+                                {isAdmin ? (
+                                  <div className="flex items-center justify-center gap-1">
+                                    <button
+                                      onClick={(e) => handleEditClick(p, e)}
+                                      title="Edit Produk"
+                                      className="p-1.5 hover:bg-slate-200 rounded text-[#234536] transition"
+                                    >
+                                      <Edit2 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      onClick={(e) => handleDeleteClick(p, e)}
+                                      title="Hapus Produk"
+                                      className="p-1.5 hover:bg-red-50 rounded text-[#C62828] transition"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-[11px] font-semibold text-[#8C877D]">Lihat</span>
+                                )}
                               </td>
                             </tr>
                           );
@@ -1173,13 +1193,15 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                 Kelompokkan produk material konstruksi untuk kemudahan kasir dan laporan omzet.
               </p>
             </div>
-            <button
-              onClick={() => setIsCategoryModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Kategori</span>
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => setIsCategoryModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah Kategori</span>
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1199,9 +1221,11 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                     </div>
                   </div>
                 </div>
-                <button className="p-1 text-[#625D53] hover:text-[#234536] rounded">
-                  <Edit2 className="w-3.5 h-3.5" />
-                </button>
+                {isAdmin && (
+                  <button className="p-1 text-[#625D53] hover:text-[#234536] rounded">
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -1222,13 +1246,15 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                 Kelola merek prinsipal semen, bata ringan, besi, pipa, dan cat.
               </p>
             </div>
-            <button
-              onClick={() => openBrandModal(null)}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Merek</span>
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => openBrandModal(null)}
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah Merek</span>
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto">
@@ -1253,16 +1279,22 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                     <td className="py-3 px-3 text-[#252922]">{b.origin || '-'}</td>
                     <td className="py-3 px-3 text-center font-bold text-[#234536]">{b.productCount} Item</td>
                     <td className="py-3 px-3 text-center">
-                      <button onClick={() => openBrandModal(b)} title="Ubah" className="p-1 hover:bg-slate-200 rounded text-[#234536]">
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => window.confirm(`Hapus merek "${b.name}"?`) && deleteBrandMutation.mutate(b.id)}
-                        title="Hapus"
-                        className="p-1 hover:bg-red-50 rounded text-[#C62828]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {isAdmin ? (
+                        <>
+                          <button onClick={() => openBrandModal(b)} title="Ubah" className="p-1 hover:bg-slate-200 rounded text-[#234536]">
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => window.confirm(`Hapus merek "${b.name}"?`) && deleteBrandMutation.mutate(b.id)}
+                            title="Hapus"
+                            className="p-1 hover:bg-red-50 rounded text-[#C62828]"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[11px] font-semibold text-[#8C877D]">Lihat</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -1340,13 +1372,15 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                 Kelola kontak mandor proyek, alamat pengiriman, dan pagu kredit kasbon.
               </p>
             </div>
-            <button
-              onClick={() => setIsCustomerModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Tambah Mandor Baru</span>
-            </button>
+            {canManageCustomers && (
+              <button
+                onClick={() => setIsCustomerModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Tambah Mandor Baru</span>
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto">
@@ -1397,13 +1431,15 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                 Mitra penyedia pasokan semen, bata hebel, besi, pipa, dan cat.
               </p>
             </div>
-            <button
-              onClick={() => setIsSupplierModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Tambah Supplier</span>
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => setIsSupplierModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs cursor-pointer"
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                <span>Tambah Supplier</span>
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto">
