@@ -16,7 +16,7 @@ export const authenticate = async (req, res, next) => {
 
     const decoded = jwt.verify(token, secret);
     const user = await User.findByPk(decoded.id, {
-      attributes: ['id', 'name', 'username', 'role', 'isActive'],
+      attributes: ['id', 'name', 'username', 'email', 'role', 'isActive'],
     });
 
     if (!user || user.isActive === false) {
@@ -32,7 +32,7 @@ export const authenticate = async (req, res, next) => {
     return res.status(401).json({
       success: false,
       message: 'Token tidak valid atau telah kedaluwarsa.',
-      error: err.message,
+      error: { code: 'UNAUTHORIZED', details: err.message },
     });
   }
 };
