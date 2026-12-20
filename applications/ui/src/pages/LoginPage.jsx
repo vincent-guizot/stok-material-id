@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore.js';
+import { DEFAULT_DEMO_ACCOUNTS } from '../constants/index.js';
+import { getDefaultHomeForRole } from '../utils/rbac.js';
 import {
   LogIn,
   AlertCircle,
@@ -15,19 +17,20 @@ export default function LoginPage() {
   const [localError, setLocalError] = useState(null);
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={getDefaultHomeForRole(user.role)} replace />;
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError(null);
     if (!username || !password) {
-      setLocalError('Username dan password wajib diisi.');
+      setLocalError('Email/username dan password wajib diisi.');
       return;
     }
     const res = await login(username, password);
     if (res.success) {
-      navigate('/', { replace: true });
+      const loggedInRole = useAuthStore.getState().user?.role;
+      navigate(getDefaultHomeForRole(loggedInRole), { replace: true });
     } else {
       setLocalError(res.message);
     }
@@ -61,7 +64,7 @@ export default function LoginPage() {
         <div>
           <h2 className="text-lg font-black text-[#252922]">Masuk Aplikasi</h2>
           <p className="text-xs text-[#625D53] mt-0.5">
-            Silakan masuk dengan username dan kata sandi akun Anda.
+            Silakan masuk dengan email atau username dan kata sandi akun Anda.
           </p>
         </div>
 
@@ -75,13 +78,13 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="text-xs font-bold text-[#252922] uppercase block mb-1">
-              Username Kasir / Admin:
+              Email / Username:
             </label>
             <input
               type="text"
               autoFocus
               required
-              placeholder="admin / kasir / gudang"
+              placeholder="vincent@owner.com / admin / dino"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-control border border-[#DEDCCF] bg-[#F7F4ED] focus:bg-white focus:border-[#234536] font-semibold text-xs focus:outline-none transition text-[#252922]"
@@ -111,6 +114,29 @@ export default function LoginPage() {
             <span>{isLoading ? 'Sedang Masuk...' : 'MASUK SEKARANG'}</span>
           </button>
         </form>
+
+        <div className="pt-3 border-t border-[#DEDCCF]">
+          <p className="text-[11px] font-bold text-[#625D53] uppercase mb-2">
+            Akses Cepat Akun Default (Password: 123)
+          </p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {DEFAULT_DEMO_ACCOUNTS.map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                onClick={() => {
+                  setUsername(acc.email);
+                  setPassword(acc.password);
+                  setLocalError(null);
+                }}
+                className="px-2.5 py-1.5 rounded-control border border-[#DEDCCF] bg-[#F7F4ED] hover:bg-[#ECE7DA] text-left transition"
+              >
+                <div className="text-[11px] font-extrabold text-[#252922] leading-tight">{acc.label}</div>
+                <div className="text-[10px] text-[#625D53] truncate">{acc.email}</div>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Footer Info */}
