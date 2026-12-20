@@ -1,0 +1,58 @@
+@import './styles/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: var(--surface-cream);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F7F4ED;
+}
+::-webkit-scrollbar-thumb {
+  background: #DEDCCF;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C6A46A;
+}
+
+/* Cetak struk thermal (80mm) & faktur A5.
+   Konten cetak dirender ke #print-root (portal langsung di bawah <body>).
+   Ukuran kertas (@page size, margin 0 agar header/footer browser hilang) disuntik
+   oleh PrintReceiptModal saat tombol Cetak ditekan. Aturan hanya aktif jika
+   <body> memiliki kelas .printing-receipt, sehingga cetak halaman lain tidak terganggu. */
+@media screen {
+  #print-root {
+    display: none;
+  }
+}
+
+@media print {
+  body.printing-receipt {
+    background: #fff !important;
+    margin: 0 !important;
+  }
+  body.printing-receipt > *:not(#print-root) {
+    display: none !important;
+  }
+  body.printing-receipt #print-root {
+    display: block !important;
+  }
+  body.printing-receipt #print-root * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
