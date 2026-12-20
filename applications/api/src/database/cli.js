@@ -1,26 +1,27 @@
-// Perintah database:  node src/database/cli.js <migrate|rollback|status|seed|reset|fresh>
-//   migrate   jalankan migration yang belum dijalankan
-//   rollback  batalkan 1 migration terakhir
-//   status    tampilkan migration yang sudah/belum dijalankan
-//   seed      isi data awal (aman diulang, tidak menghapus data)
-//   reset     HAPUS semua tabel, jalankan migration dari awal (tanpa seed)
-//   fresh     reset + seed
+// Perintah database:  node src/database/cli.js <create|migrate|migrate:undo|rollback|status|seed|seed:undo|setup|reset|fresh>
 import sequelize, { ensureDatabaseExists } from '../config/database.js';
 import { migrateUp, migrateDown, migrationStatus } from './migrator.js';
-import { runSeeder } from '../seeders/initialSeed.js';
+import { runSeeder, undoSeeder } from '../seeders/initialSeed.js';
 
 const cmd = process.argv[2] || 'status';
 
 async function main() {
+  if (cmd === 'create') {
+    await ensureDatabaseExists();
+    return;
+  }
+
   await ensureDatabaseExists();
   await sequelize.authenticate();
+
   switch (cmd) {
     case 'migrate': {
       const done = await migrateUp();
       console.log(done.length ? `Migration dijalankan: ${done.join(', ')}` : 'Database sudah terbaru.');
       break;
     }
-    case 'rollback': {
+    case 'rollback':
+    case 'migrate:undo': {
       const { executed } = await migrationStatus();
       if (!executed.length) return console.log('Tidak ada migration untuk dibatalkan.');
       const done = await migrateDown({ step: 1 });
@@ -37,12 +38,22 @@ async function main() {
       await migrateUp();
       await runSeeder();
       break;
+    case 'seed:undo':
+      await undoSeeder();
+      break;
+    case 'setup':
+      await migrateUp();
+      await runSeeder();
+      break;
     case 'reset':
     case 'fresh':
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error('Perintah reset/fresh diblokir pada mode production.');
+      }
       await sequelize.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
       console.log('Skema dikosongkan.');
       await migrateUp();
-      if (cmd === 'fresh') await runSeeder();
+      await runSeeder();
       break;
     default:
       console.error(`Perintah tidak dikenal: ${cmd}`);
