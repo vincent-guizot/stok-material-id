@@ -19,6 +19,7 @@ import Branch from './Branch.js';
 import HelpContent from './HelpContent.js';
 import BackupLog from './BackupLog.js';
 import Setting from './Setting.js';
+import ActivityLog from './ActivityLog.js';
 
 // Category <-> Product
 Category.hasMany(Product, { foreignKey: 'categoryId', as: 'products' });
@@ -99,6 +100,7 @@ export {
   StockMovement,
   Supplier,
   Setting,
+  ActivityLog,
 };
 
 export default {
@@ -115,4 +117,5 @@ export default {
   StockMovement,
   Supplier,
   Setting,
+  ActivityLog,
 };
