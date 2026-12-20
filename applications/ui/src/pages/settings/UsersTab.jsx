@@ -64,13 +64,16 @@ export default function UsersTab({ onToast }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F7F4ED] border-b border-[#DEDCCF] text-[#8C877D] font-bold">
-              <tr><th className="py-2.5 px-3">NAMA</th><th className="py-2.5 px-3">USERNAME</th><th className="py-2.5 px-3">PERAN</th><th className="py-2.5 px-3">DIBUAT</th><th className="py-2.5 px-3 text-center">STATUS</th><th className="py-2.5 px-3 text-right">AKSI</th></tr>
+              <tr><th className="py-2.5 px-3">NAMA</th><th className="py-2.5 px-3">EMAIL / USERNAME</th><th className="py-2.5 px-3">PERAN</th><th className="py-2.5 px-3">DIBUAT</th><th className="py-2.5 px-3 text-center">STATUS</th><th className="py-2.5 px-3 text-right">AKSI</th></tr>
             </thead>
             <tbody className="divide-y divide-[#DEDCCF]/70">
               {rows.map((u) => (
                 <tr key={u.id} className="hover:bg-[#F7F4ED]/50 transition">
                   <td className="py-3 px-3 font-bold text-[#252922]">{u.name}{u.id === me?.id && <span className="ml-1.5 text-[10px] font-bold text-[#234536]">(Anda)</span>}</td>
-                  <td className="py-3 px-3 font-mono text-[#625D53]">{u.username}</td>
+                  <td className="py-3 px-3 font-mono text-[#625D53]">
+                    <div>{u.email || '-'}</div>
+                    <div className="text-[10px] text-[#8C877D]">@{u.username}</div>
+                  </td>
                   <td className="py-3 px-3">{roleOf(u.role).badge} {roleOf(u.role).label}</td>
                   <td className="py-3 px-3 text-[#625D53]">{fmtDate(u.createdAt)}</td>
                   <td className="py-3 px-3 text-center"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.isActive ? 'bg-emerald-100 text-[#16845B]' : 'bg-stone-200 text-[#625D53]'}`}>{u.isActive ? 'Aktif' : 'Nonaktif'}</span></td>

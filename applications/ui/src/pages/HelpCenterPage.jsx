@@ -49,25 +49,25 @@ export default function HelpCenterPage() {
   ];
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      <div className="bg-white rounded-card border border-[#DEDCCF] p-6 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-4 max-w-xl w-full">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm"><HelpCircle className="w-5 h-5" /></div>
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
+      <div className="bg-white rounded-card border border-[#DEDCCF] p-3.5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="space-y-2.5 max-w-xl w-full">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs"><HelpCircle className="w-4 h-4" /></div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">Pusat Bantuan</h1>
-              <p className="text-xs text-[#625D53]">Temukan panduan, video tutorial, dan jawaban atas pertanyaan Anda.</p>
+              <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">Pusat Bantuan</h1>
+              <p className="text-[11px] text-[#625D53] leading-tight">Temukan panduan, video tutorial, dan jawaban atas pertanyaan Anda.</p>
             </div>
           </div>
           <div className="relative flex items-center">
-            <Search className="w-4 h-4 text-[#8C877D] absolute left-3.5 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[#8C877D] absolute left-3 pointer-events-none" />
             <input type="text" aria-label="Cari bantuan" placeholder="Ketik pertanyaan, misalnya: tambah barang, laba rugi, atau kasbon mandor..." value={search} onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-20 py-3 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-semibold text-[#252922] focus:outline-none focus:border-[#234536] focus:bg-white transition" />
+              className="w-full pl-9 pr-16 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-semibold text-[#252922] focus:outline-none focus:border-[#234536] focus:bg-white transition" />
             {search && <button onClick={() => setSearch('')} className="absolute right-3 text-xs text-[#8C877D] hover:text-[#252922] font-bold cursor-pointer">Reset</button>}
           </div>
         </div>
-        <div className="flex items-center gap-3 bg-[#F7F4ED] p-4 rounded-card border border-[#DEDCCF] md:max-w-xs shrink-0">
-          <WorkerAvatar size={56} helmet="#F4B400" />
+        <div className="flex items-center gap-2.5 bg-[#F7F4ED] p-3 rounded-card border border-[#DEDCCF] md:max-w-xs shrink-0">
+          <WorkerAvatar size={44} helmet="#F4B400" />
           <div className="text-xs">
             <div className="font-extrabold text-[#252922]">Tim Bantuan StokMaterial.id</div>
             <div className="text-[11px] text-[#625D53] mt-0.5 leading-snug">Kami siap membantu Anda menggunakan sistem toko bangunan dengan lancar.</div>

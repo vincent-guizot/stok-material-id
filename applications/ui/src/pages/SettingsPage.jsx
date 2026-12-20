@@ -26,10 +26,14 @@ import BackupTab from './settings/BackupTab.jsx';
 import SecurityTab from './settings/SecurityTab.jsx';
 
 export default function SettingsPage({ subTab, setSubTab }) {
+  const role = useAuthStore((st) => st.user?.role);
+  const isAdmin = role === 'admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
-  const [localTab, setLocalTab] = useState(urlTab || subTab || 'general');
-  const activeTabKey = urlTab || subTab || localTab;
+  const defaultTab = isAdmin ? 'general' : 'security';
+  const [localTab, setLocalTab] = useState(urlTab || subTab || defaultTab);
+  const requestedTab = urlTab || subTab || localTab;
+  const activeTabKey = isAdmin ? requestedTab : 'security';
 
   const handleTabChange = (tabId) => {
     setLocalTab(tabId);
@@ -133,15 +137,17 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
   // Receipt Preview Modal
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
 
-  const subTabs = [
-    { id: 'general', label: 'Umum' },
-    { id: 'users', label: 'Pengguna' },
-    { id: 'branches', label: 'Cabang Toko' },
-    { id: 'receipt', label: 'Printer & Nota' },
-    { id: 'backup', label: 'Backup Data' },
-    { id: 'security', label: 'Keamanan' },
-    { id: 'other', label: 'Lainnya' },
-  ];
+  const subTabs = isAdmin
+    ? [
+        { id: 'general', label: 'Umum' },
+        { id: 'users', label: 'Pengguna' },
+        { id: 'branches', label: 'Cabang Toko' },
+        { id: 'receipt', label: 'Printer & Nota' },
+        { id: 'backup', label: 'Backup Data' },
+        { id: 'security', label: 'Keamanan' },
+        { id: 'other', label: 'Lainnya' },
+      ]
+    : [{ id: 'security', label: 'Keamanan (Ganti Sandi)' }];
 
   const saveSettingsMutation = useMutation({
     mutationFn: async (payload) => {
@@ -181,7 +187,7 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
       {/* Toast Alert Notification */}
       {toast.show && (
         <div
@@ -218,29 +224,31 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
         className="hidden"
       />
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 !mt-0">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <Settings className="w-5 h-5" />
+      {/* Compact Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 !mt-0">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Settings className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#252922] tracking-tight">
+            <h1 className="text-base sm:text-lg font-extrabold text-[#252922] tracking-tight leading-tight">
               Pengaturan Sistem
             </h1>
-            <p className="text-xs text-[#625D53]">
-              Kelola konfigurasi toko, pengguna, perangkat, dan preferensi sistem.
+            <p className="text-[11px] text-[#625D53] leading-tight">
+              Konfigurasi toko, pengguna, cabang, printer nota, dan backup data.
             </p>
           </div>
         </div>
 
-        <button
-          onClick={handleSave}
-          className="flex items-center gap-1.5 px-4 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs active:scale-95"
-        >
-          <Save className="w-4 h-4" />
-          <span>Simpan Perubahan</span>
-        </button>
+        {isAdmin && ['general', 'receipt', 'other'].includes(activeTabKey) && (
+          <button
+            onClick={handleSave}
+            className="flex items-center gap-1.5 px-4 py-2 bg-[#234536] hover:bg-[#1c372b] text-white rounded-control text-xs font-extrabold transition shadow-xs active:scale-95"
+          >
+            <Save className="w-4 h-4" />
+            <span>Simpan Perubahan</span>
+          </button>
+        )}
       </div>
 
       {/* Subtabs Bar */}
