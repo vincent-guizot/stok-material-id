@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../services/api.js';
 import WorkerAvatar from './WorkerAvatar.jsx';
+import { getDefaultHomeForRole } from '../utils/rbac.js';
 import {
   Search,
   Barcode,
@@ -126,55 +127,55 @@ export default function TopHeader({
   };
 
   return (
-    <header className="h-[68px] bg-white border-b border-[#DEDCCF] flex items-center shrink-0 z-20">
-      {/* Brand: logo + nama + subjudul (selebar sidebar di desktop) */}
-      <div className="flex items-center gap-3 px-4 lg:w-[300px] shrink-0">
+    <header className="h-[52px] bg-white border-b border-[#DEDCCF] flex items-center shrink-0 z-20">
+      {/* Brand: logo + nama (selebar sidebar di desktop) */}
+      <div className="flex items-center gap-2.5 px-3 lg:w-[232px] shrink-0">
         <button
           onClick={onToggleMobileSidebar}
-          className="lg:hidden p-2 rounded-control bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] text-[#252922] transition shrink-0"
+          className="lg:hidden p-1.5 rounded-control bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] text-[#252922] transition shrink-0"
           title="Buka Menu Navigasi"
           aria-label="Buka menu navigasi"
         >
           <Menu className="w-4 h-4 text-[#234536]" />
         </button>
-        <button onClick={() => navigate('/pos')} className="flex items-center gap-3 min-w-0 text-left" aria-label="StokMaterial.id - ke Kasir">
-          <img src="/02_ikon-aplikasi-full-color.png" alt="" className="w-11 h-11 rounded-xl shadow-sm shrink-0" />
+        <button onClick={() => navigate(getDefaultHomeForRole(user?.role))} className="flex items-center gap-2 min-w-0 text-left" aria-label="StokMaterial.id - ke Beranda">
+          <img src="/02_ikon-aplikasi-full-color.png" alt="" className="w-8 h-8 rounded-lg shadow-xs shrink-0" />
           <span className="hidden sm:block min-w-0">
-            <span className="block text-[20px] font-extrabold text-[#1B3A2D] tracking-tight leading-tight">StokMaterial.id</span>
-            <span className="block text-[11px] text-[#625D53] leading-tight whitespace-nowrap">Toko Bangunan &amp; Material Konstruksi</span>
+            <span className="block text-[15px] font-extrabold text-[#1B3A2D] tracking-tight leading-tight">StokMaterial.id</span>
+            <span className="block text-[10px] text-[#625D53] leading-tight truncate">POS &amp; Stok Material</span>
           </span>
         </button>
       </div>
 
-      <div className="flex-1 min-w-0 px-4 sm:px-6 flex items-center justify-between gap-3 sm:gap-4">
+      <div className="flex-1 min-w-0 px-3 sm:px-4 flex items-center justify-between gap-2.5">
       {/* Global Search Bar */}
-      <div className="flex-1 max-w-[640px]">
+      <div className="flex-1 max-w-[540px]">
         <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-[#8C877D] absolute left-3.5 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[#8C877D] absolute left-3 pointer-events-none" />
           <input
             id="global-search-input"
             type="text"
             placeholder={SEARCH_PLACEHOLDER[activeTab] || 'Cari data di sistem...'}
             value={globalSearch || ''}
             onChange={(e) => setGlobalSearch && setGlobalSearch(e.target.value)}
-            className="w-full pl-10 pr-16 py-3 text-sm font-medium bg-white border border-[#DEDCCF] rounded-control focus:outline-none focus:border-[#234536] focus:bg-white text-[#252922] placeholder-[#8C877D] transition"
+            className="w-full pl-9 pr-14 py-1.5 text-xs font-medium bg-[#F7F4ED] border border-[#DEDCCF] rounded-control focus:outline-none focus:border-[#234536] focus:bg-white text-[#252922] placeholder-[#8C877D] transition"
           />
-          <div className="absolute right-3 px-1.5 py-0.5 rounded bg-white border border-[#DEDCCF] text-[10px] font-mono text-[#8C877D] font-medium shadow-2xs">
+          <div className="absolute right-2 px-1.5 py-0.5 rounded bg-white border border-[#DEDCCF] text-[10px] font-mono text-[#8C877D] font-medium">
             Ctrl+K
           </div>
         </div>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         {(HEADER_EXTRAS[activeTab] || []).includes('scan') && (
           <button
             onClick={onOpenBarcodeScanner}
-            className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-control bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] text-xs font-bold text-[#252922] transition"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-control bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] text-xs font-bold text-[#252922] transition"
           >
-            <Barcode className="w-5 h-5 text-[#234536]" />
-            <span className="text-left leading-tight">Scan<br />Barcode</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded font-mono bg-[#F7F4ED] text-[#8C877D] border border-[#DEDCCF]">F3</span>
+            <Barcode className="w-4 h-4 text-[#234536]" />
+            <span>Scan</span>
+            <span className="text-[10px] px-1 py-0.2 rounded font-mono bg-[#F7F4ED] text-[#8C877D] border border-[#DEDCCF]">F3</span>
           </button>
         )}
 
@@ -182,15 +183,15 @@ export default function TopHeader({
           <button
             onClick={() => setIsWholesale && setIsWholesale(!isWholesale)}
             aria-pressed={!!isWholesale}
-            className={`flex items-center gap-2 px-3 py-2 rounded-control text-xs font-bold transition border ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-control text-xs font-bold transition border ${
               isWholesale
-                ? 'bg-[#C6A46A] text-white border-[#C6A46A] shadow-sm'
+                ? 'bg-[#C6A46A] text-white border-[#C6A46A] shadow-xs'
                 : 'bg-white hover:bg-[#F7F4ED] text-[#252922] border-[#DEDCCF]'
             }`}
             title="Aktifkan perhitungan harga grosir"
           >
-            <span className="w-6 h-6 rounded-full bg-[#F6E3BF] text-[#B45309] flex items-center justify-center font-extrabold text-[11px]">%</span>
-            <span className="hidden md:block text-left leading-tight">Harga<br />Grosir</span>
+            <span className="w-4 h-4 rounded-full bg-[#F6E3BF] text-[#B45309] flex items-center justify-center font-extrabold text-[10px]">%</span>
+            <span className="hidden md:inline">Grosir</span>
           </button>
         )}
 

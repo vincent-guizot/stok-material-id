@@ -4,6 +4,7 @@ import Sidebar from './Sidebar.jsx';
 import TopHeader from './TopHeader.jsx';
 import { useAuthStore } from '../store/useAuthStore.js';
 import { useCartStore } from '../store/useCartStore.js';
+import { PERMISSIONS, canAccess } from '../utils/rbac.js';
 
 export default function AppShell({
   activeTab,
@@ -55,31 +56,32 @@ export default function AppShell({
         return;
       }
 
-      if (e.key === 'F1') {
+      const role = user?.role;
+      if (e.key === 'F1' && canAccess(role, PERMISSIONS.PAGE_POS)) {
         e.preventDefault();
         if (setActiveTab) setActiveTab('pos');
         navigate('/pos');
-      } else if (e.key === 'F2') {
+      } else if (e.key === 'F2' && canAccess(role, PERMISSIONS.PAGE_DEBTS)) {
         e.preventDefault();
         if (setActiveTab) setActiveTab('debts');
         navigate('/debts');
-      } else if (e.key === 'F3') {
+      } else if (e.key === 'F3' && canAccess(role, PERMISSIONS.PAGE_INVENTORY)) {
         e.preventDefault();
         if (setActiveTab) setActiveTab('inventory');
         navigate('/inventory');
-      } else if (e.key === 'F4') {
+      } else if (e.key === 'F4' && canAccess(role, PERMISSIONS.PAGE_REPORTS)) {
         e.preventDefault();
         if (setActiveTab) setActiveTab('reports');
         navigate('/reports');
-      } else if (e.key === 'F5') {
+      } else if (e.key === 'F5' && canAccess(role, PERMISSIONS.PAGE_MASTER)) {
         e.preventDefault();
         if (setActiveTab) setActiveTab('master');
         navigate('/master');
-      } else if (e.key === 'F6') {
+      } else if (e.key === 'F6' && canAccess(role, PERMISSIONS.PAGE_SUPPLIERS)) {
         e.preventDefault();
         if (setActiveTab) setActiveTab('suppliers');
         navigate('/suppliers');
-      } else if (e.key === 'F7') {
+      } else if (e.key === 'F7' && canAccess(role, PERMISSIONS.PAGE_SETTINGS)) {
         e.preventDefault();
         if (setActiveTab) setActiveTab('settings');
         navigate('/settings');
@@ -87,7 +89,7 @@ export default function AppShell({
         e.preventDefault();
         if (setActiveTab) setActiveTab('help');
         navigate('/help');
-      } else if (e.key === 'F10') {
+      } else if (e.key === 'F10' && canAccess(role, PERMISSIONS.PAGE_POS)) {
         e.preventDefault();
         if (items.length > 0) {
           if (setActiveTab) setActiveTab('checkout');
@@ -98,7 +100,7 @@ export default function AppShell({
 
     window.addEventListener('keydown', handleGlobalKeys);
     return () => window.removeEventListener('keydown', handleGlobalKeys);
-  }, [navigate, setActiveTab, items.length]);
+  }, [navigate, setActiveTab, items.length, user?.role]);
 
   const effectiveSearch = globalSearch !== undefined ? globalSearch : localSearch;
   const handleSearchChange = setGlobalSearch || setLocalSearch;
@@ -142,7 +144,7 @@ export default function AppShell({
         />
 
         <main
-          className={`flex-1 min-w-0 w-full ${
+          className={`flex-1 min-w-0 min-h-0 w-full flex flex-col ${
             currentTab === 'pos' ? 'overflow-hidden' : 'overflow-y-auto'
           }`}
         >

@@ -15,28 +15,28 @@ export default function StatCard({
   return (
     <div
       onClick={onClick}
-      className={`relative bg-white rounded-card border border-[#DEDCCF] p-3.5 sm:p-4 flex items-center justify-between gap-2.5 shadow-card transition-all w-full min-w-0 overflow-hidden ${
+      className={`relative bg-white rounded-card border border-[#DEDCCF] p-2.5 sm:p-3 flex items-center justify-between gap-2 shadow-card transition-all w-full min-w-0 overflow-hidden ${
         onClick ? 'cursor-pointer hover:border-[#234536] hover:shadow-card-hover' : ''
       } ${className}`}
     >
-      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 overflow-hidden">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
         {Icon && (
-          <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
-            <Icon className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+          <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
+            <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
           </div>
         )}
         <div className="min-w-0 flex-1 overflow-hidden">
-          <div className="text-xs font-semibold text-[#625D53] truncate" title={title}>
+          <div className="text-[11px] font-semibold text-[#625D53] truncate" title={title}>
             {title}
           </div>
           <div
-            className="text-lg xl:text-[22px] font-extrabold text-[#252922] tracking-tight mt-0.5 whitespace-nowrap"
+            className="text-base xl:text-lg font-extrabold text-[#252922] tracking-tight leading-tight mt-0.5 whitespace-nowrap"
             title={typeof value === 'string' ? value : undefined}
           >
             {value}
           </div>
           {subtitle && (
-            <div className="text-[11px] sm:text-xs text-[#8C877D] mt-0.5 font-medium truncate" title={subtitle}>
+            <div className="text-[10px] sm:text-[11px] text-[#8C877D] font-medium truncate" title={subtitle}>
               {subtitle}
             </div>
           )}

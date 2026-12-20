@@ -1,4 +1,5 @@
 import { useAuthStore } from '../store/useAuthStore.js';
+import { PERMISSIONS, canAccess } from '../utils/rbac.js';
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -15,12 +16,11 @@ import {
   ChevronDown,
   X,
 } from 'lucide-react';
-import WorkerAvatar from './WorkerAvatar.jsx';
 
 // Menu & submenu mengikuti mockup. Submenu memakai parameter ?tab= yang sudah dipakai tiap halaman.
 const NAV = [
-  { id: 'pos', label: 'Kasir Penjualan', icon: ShoppingCart, shortcut: 'F1', path: '/pos' },
-  { id: 'debts', label: 'Buku Kasbon Mandor', icon: BookOpen, shortcut: 'F2', path: '/debts' },
+  { id: 'pos', label: 'Kasir Penjualan', icon: ShoppingCart, shortcut: 'F1', path: '/pos', roles: PERMISSIONS.PAGE_POS },
+  { id: 'debts', label: 'Buku Kasbon Mandor', icon: BookOpen, shortcut: 'F2', path: '/debts', roles: PERMISSIONS.PAGE_DEBTS },
   {
     id: 'inventory',
     label: 'Stok & Barang Masuk',
@@ -28,18 +28,19 @@ const NAV = [
     shortcut: 'F3',
     path: '/inventory',
     defaultTab: 'stock-list',
+    roles: PERMISSIONS.PAGE_INVENTORY,
     sub: [
-      ['stock-list', 'Data Stok'],
-      ['stock-in', 'Barang Masuk'],
-      ['stock-out', 'Barang Keluar'],
-      ['stock-mutation', 'Mutasi Stok'],
-      ['stock-adjust', 'Penyesuaian Stok'],
-      ['stock-opname', 'Opname Stok'],
+      ['stock-list', 'Data Stok', PERMISSIONS.PAGE_INVENTORY],
+      ['stock-in', 'Barang Masuk', PERMISSIONS.INVENTORY_STOCK_IN],
+      ['stock-out', 'Barang Keluar', PERMISSIONS.INVENTORY_STOCK_OUT],
+      ['stock-mutation', 'Mutasi Stok', PERMISSIONS.INVENTORY_MUTATION],
+      ['stock-adjust', 'Penyesuaian Stok', PERMISSIONS.INVENTORY_ADJUST],
+      ['stock-opname', 'Opname Stok', PERMISSIONS.INVENTORY_OPNAME],
     ],
   },
   {
     id: 'reports',
-    adminOnly: true,
+    roles: PERMISSIONS.PAGE_REPORTS,
     label: 'Laporan Keuangan',
     icon: BarChart3,
     shortcut: 'F4',
@@ -61,32 +62,34 @@ const NAV = [
     icon: Database,
     path: '/master',
     defaultTab: 'products',
+    roles: PERMISSIONS.PAGE_MASTER,
     sub: [
       ['products', 'Data Produk'],
       ['categories', 'Kategori'],
       ['brands', 'Merek'],
       ['units', 'Satuan & Konversi'],
       ['wholesale', 'Harga Grosir'],
-      ['customers', 'Pelanggan'],
-      ['suppliers', 'Supplier'],
+      ['customers', 'Pelanggan', PERMISSIONS.PAGE_DEBTS],
+      ['suppliers', 'Supplier', PERMISSIONS.PAGE_SUPPLIERS],
     ],
   },
-  { id: 'mandor', label: 'Data Mandor', icon: Users, path: '/master?tab=customers' },
-  { id: 'suppliers', label: 'Data Supplier', icon: Truck, path: '/suppliers' },
+  { id: 'mandor', label: 'Data Mandor', icon: Users, path: '/master?tab=customers', roles: PERMISSIONS.PAGE_DEBTS },
+  { id: 'suppliers', label: 'Data Supplier', icon: Truck, path: '/suppliers', roles: PERMISSIONS.PAGE_SUPPLIERS },
   {
     id: 'settings',
     label: 'Pengaturan',
     icon: Settings,
     path: '/settings',
     defaultTab: 'general',
+    roles: PERMISSIONS.PAGE_SETTINGS,
     sub: [
-      ['general', 'Umum'],
-      ['users', 'Pengguna'],
-      ['branches', 'Cabang'],
-      ['receipt', 'Printer & Nota'],
-      ['backup', 'Backup Data'],
-      ['security', 'Keamanan'],
-      ['other', 'Lainnya'],
+      ['general', 'Umum', PERMISSIONS.MANAGE_SETTINGS],
+      ['users', 'Pengguna', PERMISSIONS.MANAGE_USERS],
+      ['branches', 'Cabang', PERMISSIONS.MANAGE_BRANCHES],
+      ['receipt', 'Printer & Nota', PERMISSIONS.MANAGE_SETTINGS],
+      ['backup', 'Backup Data', PERMISSIONS.MANAGE_BACKUP],
+      ['security', 'Keamanan', PERMISSIONS.PAGE_SETTINGS],
+      ['other', 'Lainnya', PERMISSIONS.MANAGE_SETTINGS],
     ],
   },
 ];
@@ -122,8 +125,10 @@ export default function Sidebar({
 
   const goItem = (item) => {
     if (setActiveTab) setActiveTab(item.id === 'mandor' ? 'master' : item.id);
-    const target = item.defaultTab ? `${item.path}?tab=${item.defaultTab}` : item.path;
-    if (item.defaultTab && setSubTab) setSubTab(item.defaultTab);
+    const allowedSubs = item.sub ? item.sub.filter(([, , subRoles]) => canAccess(role, subRoles)) : [];
+    const effectiveDefault = allowedSubs.length > 0 ? allowedSubs[0][0] : item.defaultTab;
+    const target = effectiveDefault ? `${item.path}?tab=${effectiveDefault}` : item.path;
+    if (effectiveDefault && setSubTab) setSubTab(effectiveDefault);
     navigate(target);
     if (onClose) onClose();
   };
@@ -148,7 +153,7 @@ export default function Sidebar({
   };
 
   const rowBase =
-    'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-control text-[13px] font-semibold transition-colors';
+    'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-control text-xs font-semibold transition-colors';
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white select-none">
@@ -160,11 +165,12 @@ export default function Sidebar({
         </div>
       )}
 
-      <nav className="p-3 space-y-0.5 flex-1 overflow-y-auto" aria-label="Navigasi utama">
-        {NAV.filter((item) => !item.adminOnly || role === 'admin').map((item) => {
+      <nav className="p-2.5 space-y-0.5 flex-1 overflow-y-auto" aria-label="Navigasi utama">
+        {NAV.filter((item) => canAccess(role, item.roles)).map((item) => {
           const Icon = item.icon;
           const active = isItemActive(item);
           const badge = item.id === 'pos' && cartCount > 0 ? cartCount : null;
+          const visibleSub = item.sub ? item.sub.filter(([, , subRoles]) => canAccess(role, subRoles)) : [];
           return (
             <div key={item.id}>
               <button
@@ -193,14 +199,14 @@ export default function Sidebar({
                       {item.shortcut}
                     </span>
                   )}
-                  {item.sub && active && <ChevronDown className="w-3.5 h-3.5 text-white/80" />}
+                  {visibleSub.length > 0 && active && <ChevronDown className="w-3.5 h-3.5 text-white/80" />}
                 </span>
               </button>
 
-              {item.sub && active && (
+              {visibleSub.length > 0 && active && (
                 <ul className="mt-1 mb-1.5 ml-3 space-y-0.5 rounded-control bg-[#EAF0EC]/60 p-1.5">
-                  {item.sub.map(([tabId, label]) => {
-                    const subActive = (tabParam || item.defaultTab) === tabId;
+                  {visibleSub.map(([tabId, label]) => {
+                    const subActive = (tabParam || visibleSub[0]?.[0]) === tabId;
                     return (
                       <li key={tabId}>
                         <button
@@ -261,26 +267,15 @@ export default function Sidebar({
         )}
       </nav>
 
-      {/* Kartu bantuan */}
-      <div className="p-3">
-        <div className="rounded-card p-3 bg-[#F6EFE3] border border-[#DEDCCF]">
-          <div className="flex items-center gap-2.5">
-            <WorkerAvatar size={44} mustache title="Mandor bantuan" />
-            <div className="min-w-0">
-              <div className="text-[13px] font-extrabold text-[#234536]">Butuh Bantuan?</div>
-              <div className="text-[11px] text-[#625D53] leading-snug">Hubungi admin jika ada kendala sistem.</div>
-            </div>
-          </div>
-          <button
-            onClick={() => go('/help', 'help')}
-            className="mt-2.5 w-full py-2 px-3 rounded-control text-[13px] font-bold bg-white border border-[#DEDCCF] text-[#234536] hover:bg-[#F7F4ED] transition flex items-center justify-center gap-2"
-          >
-            <span className="w-5 h-5 rounded-full bg-[#234536] text-white flex items-center justify-center">
-              <HelpCircle className="w-3.5 h-3.5" />
-            </span>
-            <span>Pusat Bantuan</span>
-          </button>
-        </div>
+      {/* Kartu bantuan ringkas */}
+      <div className="p-2.5 border-t border-[#DEDCCF]/70">
+        <button
+          onClick={() => go('/help', 'help')}
+          className="w-full py-2 px-2.5 rounded-control text-xs font-bold bg-[#F6EFE3] border border-[#DEDCCF] text-[#234536] hover:bg-[#EFE5D4] transition flex items-center justify-center gap-2"
+        >
+          <HelpCircle className="w-4 h-4 shrink-0" />
+          <span>Pusat Bantuan (F8)</span>
+        </button>
       </div>
     </div>
   );
