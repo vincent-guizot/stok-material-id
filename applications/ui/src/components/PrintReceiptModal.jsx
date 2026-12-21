@@ -68,7 +68,7 @@ export default function PrintReceiptModal({ transaction, onClose }) {
         </div>
 
         {/* Pilihan jenis dokumen */}
-        <div className="p-3 bg-[#F7F4ED] border-b border-[#DEDCCF] flex gap-2">
+        <div className="p-2.5 sm:p-3 bg-[#F7F4ED] border-b border-[#DEDCCF] flex flex-col sm:flex-row gap-2">
           {[
             ['thermal', Receipt, 'Struk Kasir Thermal (80mm)'],
             ['faktur', FileText, 'Faktur Surat Jalan (A5)'],
@@ -96,11 +96,11 @@ export default function PrintReceiptModal({ transaction, onClose }) {
         </div>
 
         {/* Aksi */}
-        <div className="p-3 bg-white border-t border-[#DEDCCF] flex items-center justify-between gap-3">
-          <div className="text-xs text-[#625D53]">
+        <div className="p-3 bg-white border-t border-[#DEDCCF] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="text-[11px] sm:text-xs text-[#625D53]">
             Di jendela cetak pilih printer. Untuk menyimpan PDF, pilih "Simpan sebagai PDF".
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex gap-2 shrink-0 justify-end">
             <button onClick={onClose} className="py-2.5 px-4 rounded-control border border-[#DEDCCF] text-xs font-bold text-[#252922] hover:bg-[#F7F4ED] transition">
               Tutup
             </button>
