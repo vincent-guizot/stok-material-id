@@ -57,41 +57,61 @@ export default function AppShell({
       }
 
       const role = user?.role;
-      if (e.key === 'F1' && canAccess(role, PERMISSIONS.PAGE_POS)) {
+      if (e.key === 'F1') {
         e.preventDefault();
-        if (setActiveTab) setActiveTab('pos');
-        navigate('/pos');
-      } else if (e.key === 'F2' && canAccess(role, PERMISSIONS.PAGE_DEBTS)) {
+        if (canAccess(role, PERMISSIONS.PAGE_POS)) {
+          if (setActiveTab) setActiveTab('pos');
+          navigate('/pos');
+        }
+      } else if (e.key === 'F2') {
         e.preventDefault();
-        if (setActiveTab) setActiveTab('debts');
-        navigate('/debts');
-      } else if (e.key === 'F3' && canAccess(role, PERMISSIONS.PAGE_INVENTORY)) {
+        if (canAccess(role, PERMISSIONS.PAGE_DEBTS)) {
+          if (setActiveTab) setActiveTab('debts');
+          navigate('/debts');
+        }
+      } else if (e.key === 'F3') {
         e.preventDefault();
-        if (setActiveTab) setActiveTab('inventory');
-        navigate('/inventory');
-      } else if (e.key === 'F4' && canAccess(role, PERMISSIONS.PAGE_REPORTS)) {
+        if (canAccess(role, PERMISSIONS.PAGE_INVENTORY)) {
+          if (setActiveTab) setActiveTab('inventory');
+          navigate('/inventory?tab=stock-list');
+        }
+      } else if (e.key === 'F4') {
         e.preventDefault();
-        if (setActiveTab) setActiveTab('reports');
-        navigate('/reports');
-      } else if (e.key === 'F5' && canAccess(role, PERMISSIONS.PAGE_MASTER)) {
+        if (canAccess(role, PERMISSIONS.PAGE_REPORTS)) {
+          if (setActiveTab) setActiveTab('reports');
+          navigate('/reports?tab=summary');
+        }
+      } else if (e.key === 'F5') {
         e.preventDefault();
-        if (setActiveTab) setActiveTab('master');
-        navigate('/master');
-      } else if (e.key === 'F6' && canAccess(role, PERMISSIONS.PAGE_SUPPLIERS)) {
+        if (canAccess(role, PERMISSIONS.PAGE_MASTER)) {
+          if (setActiveTab) setActiveTab('master');
+          navigate('/master?tab=products');
+        }
+      } else if (e.key === 'F6') {
         e.preventDefault();
-        if (setActiveTab) setActiveTab('suppliers');
-        navigate('/suppliers');
-      } else if (e.key === 'F7' && canAccess(role, PERMISSIONS.PAGE_SETTINGS)) {
+        if (canAccess(role, PERMISSIONS.PAGE_DEBTS)) {
+          if (setActiveTab) setActiveTab('master');
+          navigate('/master?tab=customers');
+        }
+      } else if (e.key === 'F7') {
         e.preventDefault();
-        if (setActiveTab) setActiveTab('settings');
-        navigate('/settings');
+        if (canAccess(role, PERMISSIONS.PAGE_SUPPLIERS)) {
+          if (setActiveTab) setActiveTab('suppliers');
+          navigate('/suppliers');
+        }
       } else if (e.key === 'F8') {
+        e.preventDefault();
+        if (canAccess(role, PERMISSIONS.PAGE_SETTINGS)) {
+          if (setActiveTab) setActiveTab('settings');
+          navigate('/settings');
+        }
+      } else if (e.key === 'F9') {
         e.preventDefault();
         if (setActiveTab) setActiveTab('help');
         navigate('/help');
-      } else if (e.key === 'F10' && canAccess(role, PERMISSIONS.PAGE_POS)) {
+      } else if (e.key === 'F10' && currentTab !== 'checkout') {
         e.preventDefault();
-        if (items.length > 0) {
+        if (canAccess(role, PERMISSIONS.PAGE_POS) && items.length > 0) {
           if (setActiveTab) setActiveTab('checkout');
           navigate('/checkout');
         }
@@ -100,32 +120,18 @@ export default function AppShell({
 
     window.addEventListener('keydown', handleGlobalKeys);
     return () => window.removeEventListener('keydown', handleGlobalKeys);
-  }, [navigate, setActiveTab, items.length, user?.role]);
+  }, [navigate, setActiveTab, items.length, user?.role, currentTab]);
 
   const effectiveSearch = globalSearch !== undefined ? globalSearch : localSearch;
   const handleSearchChange = setGlobalSearch || setLocalSearch;
 
-  const handleOpenBarcodeScanner = () => {
-    const input =
-      document.getElementById('global-search-input') ||
-      document.querySelector('input[placeholder*="Cari"]') ||
-      document.querySelector('input[type="search"]');
-    if (input) {
-      input.focus();
-      input.select();
-    }
-  };
-
   return (
-    <div className="flex flex-col h-screen bg-[#F7F4ED] overflow-hidden">
+    <div className="flex flex-col h-[100dvh] bg-[#F7F4ED] overflow-hidden">
       {/* Header penuh: logo + pencarian + aksi */}
       <TopHeader
         activeTab={currentTab}
         user={user}
         logout={logout}
-        isWholesale={isWholesale}
-        setIsWholesale={setIsWholesale}
-        onOpenBarcodeScanner={handleOpenBarcodeScanner}
         globalSearch={effectiveSearch}
         setGlobalSearch={handleSearchChange}
         onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
