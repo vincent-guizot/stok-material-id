@@ -19,7 +19,7 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F7F4ED;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: #DEDCCF;
@@ -27,6 +27,18 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #C6A46A;
+}
+
+@layer utilities {
+  .scrollbar-none {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
 }
 
 /* Cetak struk thermal (80mm) & faktur A5.
