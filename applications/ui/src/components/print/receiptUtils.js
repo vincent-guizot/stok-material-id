@@ -67,20 +67,65 @@ export function otherPayments(tx) {
     .map((p) => ({ label: METHOD_LABEL[p.paymentMethod] || p.paymentMethod, amount: n(p.amount), ref: p.referenceNo }));
 }
 
-/** Baris header nota dari Pengaturan; toggle alamat/telepon menyaring baris yang sesuai. */
+/** Baris header nota dari Pengaturan; Nama Toko, alamat, dan telepon selalu sinkron dengan Pengaturan Umum. */
 export function headerLines(settings) {
   const s = settings || {};
-  const raw = (s.headerReceipt || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  const lines = raw.length ? raw : [s.storeName || 'TOKO'];
+  const storeName = (s.storeName || '').trim();
+  const storeAddress = (s.storeAddress || '').split('\n')[0].trim();
+  const storePhone = (s.storePhone || '').trim();
 
-  const addrKey = (s.storeAddress || '').split('\n')[0].trim().slice(0, 12).toLowerCase();
-  const phoneKey = (s.storePhone || '').replace(/\s/g, '').toLowerCase();
+  const raw = (s.headerReceipt || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
 
-  return lines.filter((l, i) => {
-    if (i === 0) return true;
-    const low = l.toLowerCase();
-    if (s.showAddress === false && addrKey && low.includes(addrKey)) return false;
-    if (s.showPhone === false && phoneKey && low.replace(/\s/g, '').includes(phoneKey)) return false;
+  if (raw.length === 0) {
+    const fallback = [storeName || 'TOKO'];
+    if (s.showAddress !== false && storeAddress) fallback.push(storeAddress);
+    if (s.showPhone !== false && storePhone) fallback.push(`Telp. ${storePhone}`);
+    return fallback;
+  }
+
+  // Baris 1 selalu mengikuti Nama Toko terbaru bila storeName diisi.
+  const lines = [...raw];
+  if (storeName) {
+    lines[0] = storeName;
+  }
+
+  // Sinkronkan baris alamat/telepon bila tersedia di Pengaturan Umum.
+  let hasAddrLine = false;
+  let hasPhoneLine = false;
+  const addrKey = storeAddress.slice(0, 12).toLowerCase();
+  const phoneDigits = storePhone.replace(/\D/g, '');
+
+  const synced = lines.map((line, idx) => {
+    if (idx === 0) return line;
+    const low = line.toLowerCase();
+    if (/^(telp|tlp|hp|wa|phone)[\s.:]/i.test(line) || (phoneDigits && line.replace(/\D/g, '').includes(phoneDigits))) {
+      hasPhoneLine = true;
+      return storePhone ? `Telp. ${storePhone}` : line;
+    }
+    if (/^(jl\.?|jalan|komp\.?|blok|perum|kec\.?|desa)/i.test(line) || (addrKey && low.includes(addrKey))) {
+      hasAddrLine = true;
+      return storeAddress || line;
+    }
+    return line;
+  });
+
+  if (storeAddress && !hasAddrLine) synced.push(storeAddress);
+  if (storePhone && !hasPhoneLine) synced.push(`Telp. ${storePhone}`);
+
+  return synced.filter((line, idx) => {
+    if (idx === 0) return true;
+    const low = line.toLowerCase();
+    if (s.showAddress === false && (
+      /^(jl\.?|jalan|komp\.?|blok|perum|kec\.?|desa)/i.test(line) ||
+      (addrKey && low.includes(addrKey))
+    )) return false;
+    if (s.showPhone === false && (
+      /^(telp|tlp|hp|wa|phone)[\s.:]/i.test(line) ||
+      (phoneDigits && line.replace(/\D/g, '').includes(phoneDigits))
+    )) return false;
     return true;
   });
 }
