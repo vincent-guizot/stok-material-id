@@ -4,6 +4,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api.js';
 import { formatRupiah, formatDateIndo } from '../utils/formatters.js';
 import { useAuthStore } from '../store/useAuthStore.js';
+import { useToast } from '../hooks/useToast.js';
+import Toast from '../components/Toast.jsx';
+import { headerLines } from '../components/print/receiptUtils.js';
 import {
   Settings,
   Store,
@@ -11,12 +14,10 @@ import {
   Receipt,
   Boxes,
   Info,
-  CheckCircle2,
   Eye,
   Save,
   Upload,
   Printer,
-  AlertCircle,
   X,
 } from 'lucide-react';
 import logoImg from '../assets/logo.png';
@@ -72,13 +73,7 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
   const [taxRate, setTaxRate] = useState(parseFloat(initialSettings?.taxRate) || 0);
 
   // Feedback Toast state
-  const [toast, setToast] = useState({ show: false, type: 'success', message: '' });
-  const showToast = (type, message) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, show: false }));
-    }, 3500);
-  };
+  const { toast, showToast, clearToast } = useToast();
 
   // Store info
   const [storeName, setStoreName] = useState(initialSettings?.storeName || '');
@@ -155,6 +150,7 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['system_settings'] });
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
       showToast('success', 'Konfigurasi pengaturan toko & sistem berhasil disimpan secara permanen di database!');
     },
     onError: (err) => {
@@ -162,14 +158,24 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
     },
   });
 
-  // Save changes handler
+  // Save changes handler — sinkronkan header nota dengan Nama Toko, Alamat, dan Telepon terbaru
   const handleSave = () => {
+    const syncedHeader = headerLines({
+      storeName,
+      storeAddress,
+      storePhone,
+      headerReceipt,
+      showAddress: true,
+      showPhone: true,
+    }).join('\n');
+    setHeaderReceipt(syncedHeader);
+
     saveSettingsMutation.mutate({
       storeName,
       storeAddress,
       storePhone,
       storeEmail,
-      headerReceipt,
+      headerReceipt: syncedHeader,
       footerReceipt,
       showLogo,
       showAddress,
@@ -188,32 +194,7 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
 
   return (
     <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
-      {/* Toast Alert Notification */}
-      {toast.show && (
-        <div
-          className={`fixed top-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl text-xs font-bold transition-all duration-300 animate-in slide-in-from-top-4 ${
-            toast.type === 'error'
-              ? 'bg-rose-600 text-white'
-              : toast.type === 'info'
-              ? 'bg-blue-600 text-white'
-              : 'bg-[#234536] text-white'
-          }`}
-        >
-          {toast.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          ) : (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" />
-          )}
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast({ show: false, type: 'success', message: '' })}
-            className="ml-2 hover:opacity-75"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      <Toast toast={toast} onClose={clearToast} />
 
       {/* Hidden File Input for Store Logo */}
       <input
@@ -252,7 +233,7 @@ function SettingsFormContent({ initialSettings, activeTabKey, handleTabChange })
       </div>
 
       {/* Subtabs Bar */}
-      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto pb-1">
+      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto scrollbar-none pb-1">
         {subTabs.map((tab) => {
           const isActive = activeTabKey === tab.id;
           return (

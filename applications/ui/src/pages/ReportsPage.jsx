@@ -5,6 +5,7 @@ import api from '../services/api.js';
 import { formatRupiah } from '../utils/formatters.js';
 import StatCard from '../components/StatCard.jsx';
 import Toast from '../components/Toast.jsx';
+import { useToast } from '../hooks/useToast.js';
 import { exportToCsv } from '../utils/exportCsv.js';
 import { BarChart3, Calendar, Download, Printer, ShoppingCart, Receipt, Wallet, Users } from 'lucide-react';
 import PurchasesReport from './reports/PurchasesReport.jsx';
@@ -70,11 +71,7 @@ export default function ReportsPage({ subTab, setSubTab }) {
     setRange(rangeFor(kind, todayStr));
   };
 
-  const [toast, setToast] = useState({ show: false, type: 'success', message: '' });
-  const showToast = (type, message) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => setToast((p) => ({ ...p, show: false })), 4000);
-  };
+  const { toast, showToast, clearToast } = useToast();
 
   const { data: ov, isLoading, isError } = useQuery({
     queryKey: ['reports', 'overview', range.from, range.to],
@@ -124,11 +121,11 @@ export default function ReportsPage({ subTab, setSubTab }) {
           </div>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#DEDCCF] rounded-control text-xs font-bold shadow-xs">
-            <Calendar className="w-3.5 h-3.5 text-[#234536]" />
-            <input type="date" value={range.from} max={range.to} onChange={(e) => e.target.value && setRange((r) => ({ ...r, from: e.target.value }))} className="bg-transparent outline-none" aria-label="Tanggal awal" />
+          <div className="flex flex-wrap items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white border border-[#DEDCCF] rounded-control text-xs font-bold shadow-xs max-w-full">
+            <Calendar className="w-3.5 h-3.5 text-[#234536] shrink-0" />
+            <input type="date" value={range.from} max={range.to} onChange={(e) => e.target.value && setRange((r) => ({ ...r, from: e.target.value }))} className="bg-transparent outline-none text-[11px] sm:text-xs" aria-label="Tanggal awal" />
             <span>—</span>
-            <input type="date" value={range.to} min={range.from} max={todayStr} onChange={(e) => e.target.value && setRange((r) => ({ ...r, to: e.target.value }))} className="bg-transparent outline-none" aria-label="Tanggal akhir" />
+            <input type="date" value={range.to} min={range.from} max={todayStr} onChange={(e) => e.target.value && setRange((r) => ({ ...r, to: e.target.value }))} className="bg-transparent outline-none text-[11px] sm:text-xs" aria-label="Tanggal akhir" />
           </div>
           <div className="flex bg-white border border-[#DEDCCF] rounded-control p-0.5 shadow-xs text-xs font-bold">
             {[['day', 'Hari'], ['week', 'Minggu'], ['month', 'Bulan'], ['year', 'Tahun']].map(([id, label]) => (
@@ -144,14 +141,14 @@ export default function ReportsPage({ subTab, setSubTab }) {
 
       {isError && <div className="p-3 rounded-control bg-red-50 border border-red-200 text-xs font-bold text-[#C62828]">Gagal memuat laporan. Laporan hanya dapat dibuka oleh admin.</div>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
         <StatCard icon={ShoppingCart} iconBg="bg-emerald-50 text-[#16845B]" title="Total Penjualan" value={formatRupiah(t.sales || 0)} subtitle={`${t.count || 0} Transaksi`} />
         <StatCard icon={Receipt} iconBg="bg-amber-50 text-[#D97706]" title="Rata-rata per Transaksi" value={formatRupiah(t.average || 0)} subtitle={`Diskon ${formatRupiah(t.discount || 0)}`} />
         <StatCard icon={Wallet} iconBg="bg-emerald-50 text-[#16845B]" title="Diterima Langsung" value={formatRupiah(t.paid || 0)} subtitle={`Kasbon ${formatRupiah(t.debt || 0)}`} />
         <StatCard icon={Users} iconBg="bg-amber-50 text-[#D97706]" title="Piutang Mandor (berjalan)" value={formatRupiah(ov?.receivable?.outstanding || 0)} subtitle={`${ov?.receivable?.customers || 0} Mandor`} />
       </div>
 
-      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto pb-1">
+      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto scrollbar-none pb-1">
         {SUB_TABS.map((tab) => (
           <button key={tab.id} onClick={() => handleTabChange(tab.id)} className={`py-2 px-4 rounded-t-lg font-bold text-xs whitespace-nowrap transition border-b-2 ${activeTabKey === tab.id ? 'border-[#234536] text-[#234536] bg-white font-extrabold' : 'border-transparent text-[#625D53] hover:text-[#252922] hover:bg-white/50'}`}>
             {tab.label}
@@ -277,7 +274,7 @@ export default function ReportsPage({ subTab, setSubTab }) {
         </div>
       )}
 
-      <Toast toast={toast} onClose={() => setToast({ show: false, type: 'info', message: '' })} />
+      <Toast toast={toast} onClose={clearToast} />
     </div>
   );
 }

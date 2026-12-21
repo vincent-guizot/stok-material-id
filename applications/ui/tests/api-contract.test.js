@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { unwrapItem, unwrapList, unwrapPage, getApiErrorMessage } from '../src/services/api.js';
 import { DEFAULT_DEMO_ACCOUNTS, ROLES } from '../src/constants/index.js';
 import { PERMISSIONS, canAccess, getDefaultHomeForRole } from '../src/utils/rbac.js';
+import { headerLines } from '../src/components/print/receiptUtils.js';
 
 describe('UI API 6-key envelope helpers & default demo accounts', () => {
   it('unwraps item, list, and paginated envelopes cleanly', () => {
@@ -100,5 +101,31 @@ describe('UI API 6-key envelope helpers & default demo accounts', () => {
     assert.equal(canAccess('warehouse', PERMISSIONS.MANAGE_PRODUCTS), false);
     assert.equal(canAccess('warehouse', PERMISSIONS.PAGE_POS), false);
     assert.equal(canAccess('warehouse', PERMISSIONS.PAGE_REPORTS), false);
+  });
+
+  it('syncs updated storeName, storeAddress, and storePhone into receipt headers', () => {
+    const lines = headerLines({
+      storeName: 'Toko Maju Makmur',
+      storeAddress: 'Jl. Merdeka Baru No. 88, Surabaya',
+      storePhone: '031-9988776',
+      headerReceipt: 'TOKO SENTOSA\nToko Bangunan & Material Konstruksi\nJl. Raya Gresik No. 123\nTelp. 031-1234567',
+      showAddress: true,
+      showPhone: true,
+    });
+    assert.equal(lines[0], 'Toko Maju Makmur');
+    assert.ok(lines.includes('Toko Bangunan & Material Konstruksi'));
+    assert.ok(lines.includes('Jl. Merdeka Baru No. 88, Surabaya'));
+    assert.ok(lines.includes('Telp. 031-9988776'));
+    assert.ok(!lines.some((l) => /TOKO SENTOSA/i.test(l)));
+
+    const hidden = headerLines({
+      storeName: 'Toko Maju Makmur',
+      storeAddress: 'Jl. Merdeka Baru No. 88',
+      storePhone: '031-9988776',
+      headerReceipt: 'TOKO SENTOSA\nJl. Raya Gresik No. 123\nTelp. 031-1234567',
+      showAddress: false,
+      showPhone: false,
+    });
+    assert.deepEqual(hidden, ['Toko Maju Makmur']);
   });
 });
