@@ -60,6 +60,7 @@ const NAV = [
     id: 'master',
     label: 'Master Data',
     icon: Database,
+    shortcut: 'F5',
     path: '/master',
     defaultTab: 'products',
     roles: PERMISSIONS.PAGE_MASTER,
@@ -73,12 +74,13 @@ const NAV = [
       ['suppliers', 'Supplier', PERMISSIONS.PAGE_SUPPLIERS],
     ],
   },
-  { id: 'mandor', label: 'Data Mandor', icon: Users, path: '/master?tab=customers', roles: PERMISSIONS.PAGE_DEBTS },
-  { id: 'suppliers', label: 'Data Supplier', icon: Truck, path: '/suppliers', roles: PERMISSIONS.PAGE_SUPPLIERS },
+  { id: 'mandor', label: 'Data Mandor', icon: Users, shortcut: 'F6', path: '/master?tab=customers', roles: PERMISSIONS.PAGE_DEBTS },
+  { id: 'suppliers', label: 'Data Supplier', icon: Truck, shortcut: 'F7', path: '/suppliers', roles: PERMISSIONS.PAGE_SUPPLIERS },
   {
     id: 'settings',
     label: 'Pengaturan',
     icon: Settings,
+    shortcut: 'F8',
     path: '/settings',
     defaultTab: 'general',
     roles: PERMISSIONS.PAGE_SETTINGS,
@@ -165,7 +167,7 @@ export default function Sidebar({
         </div>
       )}
 
-      <nav className="p-2.5 space-y-0.5 flex-1 overflow-y-auto" aria-label="Navigasi utama">
+      <nav className="p-2.5 space-y-0.5 flex-1 overflow-y-auto scrollbar-none" aria-label="Navigasi utama">
         {NAV.filter((item) => canAccess(role, item.roles)).map((item) => {
           const Icon = item.icon;
           const active = isItemActive(item);
@@ -274,7 +276,7 @@ export default function Sidebar({
           className="w-full py-2 px-2.5 rounded-control text-xs font-bold bg-[#F6EFE3] border border-[#DEDCCF] text-[#234536] hover:bg-[#EFE5D4] transition flex items-center justify-center gap-2"
         >
           <HelpCircle className="w-4 h-4 shrink-0" />
-          <span>Pusat Bantuan (F8)</span>
+          <span>Pusat Bantuan (F9)</span>
         </button>
       </div>
     </div>
