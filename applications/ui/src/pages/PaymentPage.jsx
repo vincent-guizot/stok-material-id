@@ -192,10 +192,10 @@ export default function PaymentPage({ onBackToPOS }) {
     wholesaleOn,
   ]);
 
-  // Keyboard shortcut F5 to submit
+  // Keyboard shortcut F10 atau Ctrl+Enter untuk menyelesaikan transaksi
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'F10' || e.key === 'F5' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+      if (e.key === 'F10' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
         e.preventDefault();
         handleCheckout();
       }
@@ -243,7 +243,7 @@ export default function PaymentPage({ onBackToPOS }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="px-3 py-1.5 bg-white border border-[#DEDCCF] rounded-control text-xs font-mono font-bold text-[#252922] shadow-xs">
             <span className="text-[#8C877D] font-normal mr-1">No. Transaksi:</span>
             <span className="font-sans font-semibold text-[#625D53]">dibuat otomatis saat disimpan</span>

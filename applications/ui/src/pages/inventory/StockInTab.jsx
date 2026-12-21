@@ -6,6 +6,7 @@ import { useAuthStore } from '../../store/useAuthStore.js';
 import { formatRupiah } from '../../utils/formatters.js';
 import { roundRp } from '../../utils/calc.js';
 import { Modal, Field, EmptyState, LoadingRows, ErrorBox, ProductUnitSelect } from '../../components/ui/common.jsx';
+import Pagination from '../../components/Pagination.jsx';
 import { inputCls, btnPrimary, btnGhost, errMsg, todayStr, fmtDate } from '../../components/ui/helpers.js';
 
 const blankLine = { productId: '', unitId: '', qty: '', unitCost: '' };
@@ -21,6 +22,8 @@ export default function StockInTab({ products, onToast, prefill, onPrefillUsed }
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState([{ ...blankLine }]);
   const [formError, setFormError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const purchases = useQuery({
     queryKey: ['purchases'],
@@ -64,7 +67,7 @@ export default function StockInTab({ products, onToast, prefill, onPrefillUsed }
     onSuccess: (res) => {
       ['purchases', 'products', 'suppliers', 'reports', 'notifications', 'movements'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       setOpen(false);
-      onToast('success', res.message || 'Pembelian tersimpan.');
+      onToast('success', res?.message || 'Barang masuk (PO) berhasil disimpan dan stok bertambah.');
     },
     onError: (err) => setFormError(errMsg(err, 'Gagal menyimpan pembelian.')),
   });
@@ -95,6 +98,9 @@ export default function StockInTab({ products, onToast, prefill, onPrefillUsed }
   };
 
   const rows = purchases.data || [];
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pagedRows = rows.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   return (
     <div className="bg-white rounded-card border border-[#DEDCCF] p-5 shadow-card space-y-4">
@@ -120,20 +126,21 @@ export default function StockInTab({ products, onToast, prefill, onPrefillUsed }
           action={<button onClick={() => openForm(null)} className={btnPrimary}><Plus className="w-3.5 h-3.5" /> Input Barang Masuk</button>}
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F4ED] border-b border-[#DEDCCF] text-[#8C877D] font-bold">
-              <tr>
-                <th className="py-2.5 px-3">NO. PO</th>
-                <th className="py-2.5 px-3">TANGGAL</th>
-                <th className="py-2.5 px-3">SUPPLIER</th>
-                <th className="py-2.5 px-3">MATERIAL DITERIMA</th>
-                <th className="py-2.5 px-3 text-right">TOTAL NILAI</th>
-                <th className="py-2.5 px-3 text-center">PEMBAYARAN</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#DEDCCF]/70">
-              {rows.map((po) => {
+        <div className="border border-[#DEDCCF] rounded-control overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F7F4ED] border-b border-[#DEDCCF] text-[#8C877D] font-bold">
+                <tr>
+                  <th className="py-2.5 px-3">NO. PO</th>
+                  <th className="py-2.5 px-3">TANGGAL</th>
+                  <th className="py-2.5 px-3">SUPPLIER</th>
+                  <th className="py-2.5 px-3">MATERIAL DITERIMA</th>
+                  <th className="py-2.5 px-3 text-right">TOTAL NILAI</th>
+                  <th className="py-2.5 px-3 text-center">PEMBAYARAN</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#DEDCCF]/70">
+                {pagedRows.map((po) => {
                 const first = po.items?.[0];
                 return (
                   <tr key={po.id} className="hover:bg-[#F7F4ED]/50 transition">
@@ -168,8 +175,17 @@ export default function StockInTab({ products, onToast, prefill, onPrefillUsed }
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
+          <Pagination
+            page={curPage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            itemLabel="PO"
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       )}
 

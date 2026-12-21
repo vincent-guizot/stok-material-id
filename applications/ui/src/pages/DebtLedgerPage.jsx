@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api.js';
@@ -6,6 +6,8 @@ import { formatRupiah } from '../utils/formatters.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import StatCard from '../components/StatCard.jsx';
 import Toast from '../components/Toast.jsx';
+import Pagination from '../components/Pagination.jsx';
+import { useToast } from '../hooks/useToast.js';
 import WorkerAvatar from '../components/WorkerAvatar.jsx';
 import { paletteFor } from '../components/avatarPalette.js';
 import { useCartStore } from '../store/useCartStore.js';
@@ -29,8 +31,6 @@ import {
   MapPin,
   Banknote,
   Pencil,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 
 export default function DebtLedgerPage() {
@@ -43,6 +43,7 @@ export default function DebtLedgerPage() {
   const navigate = useNavigate();
   const setCartCustomer = useCartStore((st) => st.setCustomer);
   const [selectedId, setSelectedId] = useState(null);
+  const detailAsideRef = useRef(null);
   const [locationFilter, setLocationFilter] = useState('all');
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
@@ -51,13 +52,7 @@ export default function DebtLedgerPage() {
   const [drawerTab, setDrawerTab] = useState('summary'); // 'summary' | 'history' | 'payments' | 'projects'
 
   // Toast feedback state
-  const [toast, setToast] = useState({ show: false, type: 'success', message: '' });
-  const showToast = (type, message) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, show: false }));
-    }, 4000);
-  };
+  const { toast, showToast, clearToast } = useToast();
 
   // Modals state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -151,14 +146,15 @@ export default function DebtLedgerPage() {
     mutationFn: async (payload) => {
       return api.post('/debts/pay', payload);
     },
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['debt_summary'] });
       queryClient.invalidateQueries({ queryKey: ['customer_payments'] });
       setIsPaymentModalOpen(false);
       setPayAmount('');
       setPayNotes('');
-      showToast('success', 'Pembayaran cicilan kasbon berhasil dicatat dan saldo hutang mandor otomatis berkurang!');
+      const mandorLabel = selectedMandor?.name ? ` untuk ${selectedMandor.name}` : '';
+      showToast('success', `Pembayaran cicilan ${formatRupiah(vars?.amount || 0)}${mandorLabel} berhasil dicatat!`);
     },
     onError: (err) => {
       setPayError(err.response?.data?.message || 'Gagal mencatat pembayaran cicilan.');
@@ -286,7 +282,7 @@ export default function DebtLedgerPage() {
     <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
       {/* Compact Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-[#234536] text-white flex items-center justify-center shrink-0 shadow-xs">
             <BookOpen className="w-4 h-4" />
           </div>
@@ -300,7 +296,7 @@ export default function DebtLedgerPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => {
               exportToCsv(
@@ -342,7 +338,7 @@ export default function DebtLedgerPage() {
       </div>
 
       {/* 4 Stat Cards (data nyata dari server) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
         <StatCard
           icon={BookOpen}
           iconBg="bg-emerald-50 text-[#16845B]"
@@ -376,8 +372,8 @@ export default function DebtLedgerPage() {
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start">
         {/* Daftar mandor */}
         <div className="bg-white rounded-card border border-[#DEDCCF] shadow-card overflow-hidden">
-          <div className="p-3.5 flex flex-wrap items-center gap-2 border-b border-[#DEDCCF]">
-            <div className="relative flex-1 min-w-[200px]">
+          <div className="p-3 sm:p-3.5 flex flex-wrap items-center gap-2 border-b border-[#DEDCCF]">
+            <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
               <Search className="w-4 h-4 text-[#8C877D] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -451,7 +447,12 @@ export default function DebtLedgerPage() {
                     return (
                       <tr
                         key={c.id}
-                        onClick={() => setSelectedMandor(c)}
+                        onClick={() => {
+                          setSelectedMandor(c);
+                          if (window.innerWidth < 1280) {
+                            setTimeout(() => detailAsideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+                          }
+                        }}
                         className={`cursor-pointer transition ${isSelected ? 'bg-emerald-50/70' : 'hover:bg-[#F7F4ED]/60'}`}
                       >
                         <td className="py-2.5 px-3">
@@ -483,31 +484,18 @@ export default function DebtLedgerPage() {
             </table>
           </div>
 
-          <div className="p-3 border-t border-[#DEDCCF] bg-[#F7F4ED]/50 flex flex-wrap items-center justify-between gap-2 text-xs text-[#625D53]">
-            <div className="flex items-center gap-2">
-              <span>
-                Menampilkan {filteredCustomers.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}-
-                {Math.min(currentPage * pageSize, filteredCustomers.length)} dari {filteredCustomers.length} mandor
-              </span>
-              <select
-                value={pageSize}
-                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                className="px-1.5 py-1 border border-[#DEDCCF] rounded bg-white font-bold"
-              >
-                {[10, 20, 50].map((n) => <option key={n} value={n}>{n} / halaman</option>)}
-              </select>
-            </div>
-            <div className="flex items-center gap-1">
-              <button disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)} className="p-1.5 rounded border border-[#DEDCCF] bg-white disabled:opacity-40"><ChevronLeft className="w-3.5 h-3.5" /></button>
-              <span className="px-2.5 py-1 rounded bg-[#234536] text-white font-bold">{currentPage}</span>
-              <span className="px-1 text-[#8C877D]">/ {totalPages}</span>
-              <button disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)} className="p-1.5 rounded border border-[#DEDCCF] bg-white disabled:opacity-40"><ChevronRight className="w-3.5 h-3.5" /></button>
-            </div>
-          </div>
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            totalItems={filteredCustomers.length}
+            itemLabel="mandor"
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
 
         {/* Panel detail (selalu tampil, mandor pertama otomatis terpilih) */}
-        <aside className="bg-white rounded-card border border-[#DEDCCF] shadow-card overflow-hidden xl:sticky xl:top-4">
+        <aside ref={detailAsideRef} className="bg-white rounded-card border border-[#DEDCCF] shadow-card overflow-hidden xl:sticky xl:top-4">
           {!selectedMandor ? (
             <div className="p-10 text-center text-xs text-[#8C877D]">Belum ada mandor. Klik “Tambah Mandor” untuk mulai.</div>
           ) : (
@@ -529,7 +517,7 @@ export default function DebtLedgerPage() {
                 </div>
               </div>
 
-              <div className="flex border-b border-[#DEDCCF] px-3 gap-0.5 text-xs">
+              <div className="flex border-b border-[#DEDCCF] px-3 gap-0.5 text-xs overflow-x-auto scrollbar-none">
                 {[
                   { id: 'summary', label: 'Ringkasan' },
                   { id: 'history', label: 'Riwayat Transaksi' },
@@ -546,7 +534,7 @@ export default function DebtLedgerPage() {
                 ))}
               </div>
 
-              <div className="p-4 space-y-4 text-xs max-h-[calc(100vh-380px)] overflow-y-auto">
+              <div className="p-4 space-y-4 text-xs xl:max-h-[calc(100dvh-380px)] overflow-y-auto">
                 {drawerTab === 'summary' && (() => {
                   const limit = parseFloat(selectedMandor.creditLimit) || 0;
                   const debt = parseFloat(selectedMandor.currentDebt) || 0;
@@ -636,9 +624,28 @@ export default function DebtLedgerPage() {
               </div>
 
               <div className="p-3 border-t border-[#DEDCCF] bg-[#F7F4ED] flex flex-wrap gap-2">
-                <button onClick={() => startKasbon(selectedMandor)} className="flex-1 whitespace-nowrap px-2.5 py-2 rounded-control bg-[#234536] hover:bg-[#1c372b] text-white text-xs font-bold flex items-center justify-center gap-1.5"><Plus className="w-3.5 h-3.5" />Tambah Kasbon</button>
-                <button onClick={() => { setPayError(null); setIsPaymentModalOpen(true); }} className="flex-1 whitespace-nowrap px-2.5 py-2 rounded-control bg-[#C6A46A] hover:bg-[#ad8b53] text-white text-xs font-bold flex items-center justify-center gap-1.5"><Banknote className="w-3.5 h-3.5" />Catat Pembayaran</button>
-                <button onClick={() => window.print()} className="flex-1 whitespace-nowrap px-2.5 py-2 rounded-control bg-white hover:bg-[#ECEAE2] border border-[#DEDCCF] text-xs font-bold flex items-center justify-center gap-1.5"><Printer className="w-3.5 h-3.5" />Cetak Rekap</button>
+                {(() => {
+                  const hasDebt = (parseFloat(selectedMandor.currentDebt) || 0) > 0;
+                  return (
+                    <>
+                      <button onClick={() => startKasbon(selectedMandor)} className="flex-1 whitespace-nowrap px-2.5 py-2 rounded-control bg-[#234536] hover:bg-[#1c372b] text-white text-xs font-bold flex items-center justify-center gap-1.5"><Plus className="w-3.5 h-3.5" />Tambah Kasbon</button>
+                      <button
+                        type="button"
+                        disabled={!hasDebt}
+                        title={hasDebt ? 'Catat pembayaran cicilan kasbon' : 'Mandor ini tidak memiliki saldo kasbon (Rp 0)'}
+                        onClick={() => {
+                          if (!hasDebt) return;
+                          setPayError(null);
+                          setIsPaymentModalOpen(true);
+                        }}
+                        className="flex-1 whitespace-nowrap px-2.5 py-2 rounded-control bg-[#C6A46A] hover:bg-[#ad8b53] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-[#C6A46A]"
+                      >
+                        <Banknote className="w-3.5 h-3.5" />Catat Pembayaran
+                      </button>
+                      <button onClick={() => window.print()} className="flex-1 whitespace-nowrap px-2.5 py-2 rounded-control bg-white hover:bg-[#ECEAE2] border border-[#DEDCCF] text-xs font-bold flex items-center justify-center gap-1.5"><Printer className="w-3.5 h-3.5" />Cetak Rekap</button>
+                    </>
+                  );
+                })()}
               </div>
             </>
           )}
@@ -892,7 +899,7 @@ export default function DebtLedgerPage() {
         </div>
       )}
       {/* Toast Feedback */}
-      <Toast toast={toast} onClose={() => setToast({ show: false, type: 'info', message: '' })} />
+      <Toast toast={toast} onClose={clearToast} />
     </div>
   );
 }

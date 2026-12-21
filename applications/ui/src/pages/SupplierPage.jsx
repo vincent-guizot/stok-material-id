@@ -9,6 +9,8 @@ import { EmptyState } from '../components/ui/common.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import StatCard from '../components/StatCard.jsx';
 import Toast from '../components/Toast.jsx';
+import Pagination from '../components/Pagination.jsx';
+import { useToast } from '../hooks/useToast.js';
 import { exportToCsv } from '../utils/exportCsv.js';
 import {
   Truck,
@@ -34,20 +36,14 @@ export default function SupplierPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [cityFilter, setCityFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 10;
+  const [pageSize, setPageSize] = useState(10);
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [drawerTab, setDrawerTab] = useState('info'); // 'info' | 'contact' | 'address' | 'history'
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deleteConfirmSupplier, setDeleteConfirmSupplier] = useState(null);
 
   // Toast feedback & Import state
-  const [toast, setToast] = useState({ show: false, type: 'success', message: '' });
-  const showToast = (type, message) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, show: false }));
-    }, 4000);
-  };
+  const { toast, showToast, clearToast } = useToast();
   const importFileRef = React.useRef(null);
   const handleImportCsv = (e) => {
     const file = e.target.files?.[0];
@@ -195,9 +191,9 @@ export default function SupplierPage() {
     }
     return true;
   });
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const curPage = Math.min(page, pageCount);
-  const pageRows = filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
+  const pageRows = filtered.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   return (
     <div className="p-3 sm:p-4 max-w-[1440px] mx-auto w-full space-y-3.5">
@@ -217,7 +213,7 @@ export default function SupplierPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <button
               onClick={() => importFileRef.current?.click()}
@@ -264,7 +260,7 @@ export default function SupplierPage() {
       </div>
 
       {/* 4 Stat Cards (dihitung dari data supplier yang tersimpan) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
         <StatCard icon={Building2} iconBg="bg-emerald-50 text-[#16845B]" title="Total Supplier" value={`${suppliers.length} Supplier`} subtitle="Terdaftar di sistem" />
         <StatCard icon={CheckCircle2} iconBg="bg-amber-50 text-[#D97706]" title="Supplier Aktif" value={`${suppliers.filter((x) => x.status === 'aktif').length} Supplier`} subtitle={`${suppliers.length ? Math.round((suppliers.filter((x) => x.status === 'aktif').length / suppliers.length) * 100) : 0}% dari total`} />
         <StatCard icon={Ban} iconBg="bg-rose-50 text-[#C62828]" title="Supplier Non-aktif" value={`${suppliers.filter((x) => x.status !== 'aktif').length} Supplier`} subtitle="Status non-aktif" />
@@ -272,14 +268,17 @@ export default function SupplierPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-card border border-[#DEDCCF] shadow-card flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[240px]">
+      <div className="bg-white p-3 sm:p-4 rounded-card border border-[#DEDCCF] shadow-card flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
           <Search className="w-4 h-4 text-[#8C877D] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Cari nama supplier, kontak, atau kota..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             className="w-full pl-10 pr-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-semibold text-[#252922] focus:outline-none focus:border-[#234536] focus:bg-white transition"
           />
         </div>
@@ -287,7 +286,10 @@ export default function SupplierPage() {
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
             className="px-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
           >
             <option value="all">Semua Status</option>
@@ -297,7 +299,10 @@ export default function SupplierPage() {
 
           <select
             value={cityFilter}
-            onChange={(e) => setCityFilter(e.target.value)}
+            onChange={(e) => {
+              setCityFilter(e.target.value);
+              setPage(1);
+            }}
             className="px-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
           >
             <option value="all">Semua Kota</option>
@@ -311,6 +316,7 @@ export default function SupplierPage() {
               setSearch('');
               setStatusFilter('all');
               setCityFilter('all');
+              setPage(1);
             }}
             className="flex items-center gap-1.5 px-3 py-2 bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#625D53] transition"
           >
@@ -347,7 +353,7 @@ export default function SupplierPage() {
                         isSelected ? 'bg-emerald-50/60' : 'hover:bg-[#F7F4ED]/50'
                       }`}
                     >
-                      <td className="py-3 px-3 text-[#8C877D] font-medium">{(curPage - 1) * PAGE_SIZE + idx + 1}</td>
+                      <td className="py-3 px-3 text-[#8C877D] font-medium">{(curPage - 1) * pageSize + idx + 1}</td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center font-black text-red-700 text-xs shrink-0">
@@ -406,36 +412,14 @@ export default function SupplierPage() {
             </table>
           </div>
 
-          <div className="p-3 border-t border-[#DEDCCF] bg-[#F7F4ED]/50 flex items-center justify-between text-xs text-[#625D53]">
-            <div>
-              Menampilkan <span className="font-bold">{pageRows.length}</span> dari <span className="font-bold">{filtered.length}</span> supplier
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                disabled={curPage <= 1}
-                onClick={() => setPage(curPage - 1)}
-                className="px-2 py-1 rounded border border-[#DEDCCF] bg-white font-bold disabled:opacity-40"
-              >
-                &lt;
-              </button>
-              {Array.from({ length: pageCount }, (_, k) => k + 1).map((n) => (
-                <button
-                  key={n}
-                  onClick={() => setPage(n)}
-                  className={`px-2.5 py-1 rounded font-bold ${n === curPage ? 'bg-[#234536] text-white' : 'border border-[#DEDCCF] bg-white'}`}
-                >
-                  {n}
-                </button>
-              ))}
-              <button
-                disabled={curPage >= pageCount}
-                onClick={() => setPage(curPage + 1)}
-                className="px-2 py-1 rounded border border-[#DEDCCF] bg-white font-bold disabled:opacity-40"
-              >
-                &gt;
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={curPage}
+            pageSize={pageSize}
+            totalItems={filtered.length}
+            itemLabel="supplier"
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
 
       {/* Slide-over Right Drawer for Selected Supplier */}
@@ -445,7 +429,7 @@ export default function SupplierPage() {
             className="fixed inset-0 bg-[#252922]/50 backdrop-blur-xs transition-opacity duration-300"
             onClick={() => setSelectedSupplier(null)}
           />
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 pointer-events-none">
+          <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10 pointer-events-none">
             <div className="w-screen max-w-md bg-white shadow-2xl border-l border-[#DEDCCF] pointer-events-auto flex flex-col h-full animate-in slide-in-from-right duration-300">
               <div className="p-4 border-b border-[#DEDCCF] flex items-center justify-between bg-[#F7F4ED]">
                 <div className="flex items-center gap-3">
@@ -743,7 +727,7 @@ export default function SupplierPage() {
         </div>
       )}
       {/* Global Toast Feedback & Import Input */}
-      <Toast toast={toast} onClose={() => setToast({ show: false, type: 'info', message: '' })} />
+      <Toast toast={toast} onClose={clearToast} />
       <input ref={importFileRef} type="file" accept=".csv" onChange={handleImportCsv} className="hidden" />
     </div>
   );

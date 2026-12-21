@@ -24,7 +24,7 @@ export default function OpnameTab({ products, onToast }) {
       INVALIDATE_AFTER_STOCK.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       setCounts({});
       setNotes('');
-      onToast('success', res.message);
+      onToast('success', res?.message || 'Hasil opname stok berhasil disimpan.');
     },
     onError: (err) => setError(errMsg(err, 'Gagal menyimpan opname.')),
   });

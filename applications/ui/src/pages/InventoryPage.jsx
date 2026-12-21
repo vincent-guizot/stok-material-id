@@ -9,6 +9,8 @@ import MaterialImage from '../components/MaterialImage.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import StatCard from '../components/StatCard.jsx';
 import Toast from '../components/Toast.jsx';
+import Pagination from '../components/Pagination.jsx';
+import { useToast } from '../hooks/useToast.js';
 import StockInTab from './inventory/StockInTab.jsx';
 import StockOutTab from './inventory/StockOutTab.jsx';
 import MutationTab from './inventory/MutationTab.jsx';
@@ -61,15 +63,11 @@ export default function InventoryPage({ subTab, setSubTab }) {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Notifikasi (toast)
-  const [toast, setToast] = useState({ show: false, type: 'success', message: '' });
-  const showToast = (type, message) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, show: false }));
-    }, 4000);
-  };
+  const { toast, showToast, clearToast } = useToast();
 
   const [sortOrder, setSortOrder] = useState('name-asc');
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -170,6 +168,13 @@ export default function InventoryPage({ subTab, setSubTab }) {
       return 0;
     });
 
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedProducts = filteredProducts.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+
   // Sub-tab navigation filtered strictly by role permissions
   const subTabsList = [
     { id: 'stock-list', label: 'Data Stok', allowed: true },
@@ -219,7 +224,7 @@ export default function InventoryPage({ subTab, setSubTab }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => {
               exportToCsv(
@@ -257,7 +262,7 @@ export default function InventoryPage({ subTab, setSubTab }) {
       </div>
 
       {/* 4 Stat Cards - Responsive Grid without horizontal overflow */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
         <StatCard
           icon={Package}
           iconBg="bg-emerald-50 text-[#16845B]"
@@ -292,7 +297,7 @@ export default function InventoryPage({ subTab, setSubTab }) {
       </div>
 
       {/* Subtabs Bar - Fully Interactive */}
-      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto pb-1">
+      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto scrollbar-none pb-1">
         {subTabsList.map((tab) => {
           const isActive = activeTabKey === tab.id;
           return (
@@ -317,14 +322,17 @@ export default function InventoryPage({ subTab, setSubTab }) {
       {activeTabKey === 'stock-list' && (
         <>
           {/* Filter and Search Bar */}
-          <div className="bg-white p-4 rounded-card border border-[#DEDCCF] shadow-card flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[240px]">
+          <div className="bg-white p-3 sm:p-4 rounded-card border border-[#DEDCCF] shadow-card flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
               <Search className="w-4 h-4 text-[#8C877D] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Cari barang, merek, atau kategori..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full pl-10 pr-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-semibold text-[#252922] focus:outline-none focus:border-[#234536] focus:bg-white transition"
               />
             </div>
@@ -332,7 +340,10 @@ export default function InventoryPage({ subTab, setSubTab }) {
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
               >
                 <option value="all">Semua Kategori</option>
@@ -345,7 +356,10 @@ export default function InventoryPage({ subTab, setSubTab }) {
 
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
               >
                 <option value="all">Semua Status</option>
@@ -356,7 +370,10 @@ export default function InventoryPage({ subTab, setSubTab }) {
 
               <select
                 value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
+                onChange={(e) => {
+                  setSortOrder(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
               >
                 <option value="name-asc">Urutkan: Nama A-Z</option>
@@ -371,6 +388,7 @@ export default function InventoryPage({ subTab, setSubTab }) {
                   setCategoryFilter('all');
                   setStatusFilter('all');
                   setSortOrder('name-asc');
+                  setPage(1);
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#625D53] transition"
               >
@@ -413,7 +431,7 @@ export default function InventoryPage({ subTab, setSubTab }) {
                       </td>
                     </tr>
                   ) : (
-                    filteredProducts.map((p) => {
+                    pagedProducts.map((p) => {
                       const isSelected = selectedProduct?.id === p.id;
                       const primaryUnit = p.units?.[p.units.length - 1] || p.units?.[0] || {};
                       const isOutOfStock = p.currentStockBase <= 0;
@@ -518,19 +536,14 @@ export default function InventoryPage({ subTab, setSubTab }) {
             </div>
 
             {/* Table Pagination bar */}
-            <div className="p-3 border-t border-[#DEDCCF] bg-[#F7F4ED]/50 flex items-center justify-between text-xs text-[#625D53]">
-              <div>
-                Tampilkan <span className="font-bold">10</span> dari{' '}
-                <span className="font-bold">{filteredProducts.length}</span> produk
-              </div>
-              <div className="flex items-center gap-1">
-                <button className="px-2 py-1 rounded border border-[#DEDCCF] bg-white font-bold">&lt;</button>
-                <button className="px-2.5 py-1 rounded bg-[#234536] text-white font-bold">1</button>
-                <button className="px-2.5 py-1 rounded border border-[#DEDCCF] bg-white font-bold">2</button>
-                <button className="px-2.5 py-1 rounded border border-[#DEDCCF] bg-white font-bold">3</button>
-                <button className="px-2.5 py-1 rounded border border-[#DEDCCF] bg-white font-bold">&gt;</button>
-              </div>
-            </div>
+            <Pagination
+              page={currentPage}
+              pageSize={pageSize}
+              totalItems={filteredProducts.length}
+              itemLabel="produk"
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </>
       )}
@@ -595,7 +608,7 @@ export default function InventoryPage({ subTab, setSubTab }) {
             className="fixed inset-0 bg-[#252922]/50 backdrop-blur-xs transition-opacity duration-300"
             onClick={() => setSelectedProduct(null)}
           />
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 pointer-events-none">
+          <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10 pointer-events-none">
             <div className="w-screen max-w-md bg-white shadow-2xl border-l border-[#DEDCCF] pointer-events-auto flex flex-col h-full animate-in slide-in-from-right duration-300">
               {/* Drawer Header */}
               <div className="p-4 border-b border-[#DEDCCF] flex items-center justify-between bg-[#F7F4ED]">
@@ -853,7 +866,7 @@ export default function InventoryPage({ subTab, setSubTab }) {
         </div>
       )}
       {/* Global Toast Feedback & Import Input */}
-      <Toast toast={toast} onClose={() => setToast({ show: false, type: 'info', message: '' })} />
+      <Toast toast={toast} onClose={clearToast} />
     </div>
   );
 }

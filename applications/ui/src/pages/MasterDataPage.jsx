@@ -10,6 +10,8 @@ import MaterialImage from '../components/MaterialImage.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import StatCard from '../components/StatCard.jsx';
 import Toast from '../components/Toast.jsx';
+import Pagination from '../components/Pagination.jsx';
+import { useToast } from '../hooks/useToast.js';
 import WholesaleTab from './master/WholesaleTab.jsx';
 import { EmptyState } from '../components/ui/common.jsx';
 import { exportToCsv } from '../utils/exportCsv.js';
@@ -56,21 +58,20 @@ export default function MasterDataPage({ subTab, setSubTab }) {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [brandFilter, setBrandFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 10;
+  const [pageSize, setPageSize] = useState(10);
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState(null);
-  const [formTab, setFormTab] = useState('basic'); // 'basic' | 'price' | 'units' | 'other'
+  const [formTab, setFormTab] = useState('basic'); // 'basic' | 'price' | 'units'
+  const [prodLocation, setProdLocation] = useState('');
+  const [extraUnits, setExtraUnits] = useState([]);
 
   // Global Toast & File Input Refs
-  const [toast, setToast] = useState({ show: false, type: 'success', message: '' });
-  const showToast = (type, message) => {
-    setToast({ show: true, type, message });
-    setTimeout(() => {
-      setToast((prev) => ({ ...prev, show: false }));
-    }, 4000);
-  };
+  const { toast, showToast, clearToast } = useToast();
+  const [prodImageName, setProdImageName] = useState('');
+  const [prodImageSize, setProdImageSize] = useState(0);
+  const [prodImagePreview, setProdImagePreview] = useState('');
   const importFileRef = React.useRef(null);
   const imageInputRef = React.useRef(null);
   const handleImportCsv = (e) => {
@@ -299,6 +300,12 @@ export default function MasterDataPage({ subTab, setSubTab }) {
     setProdMinStock('50');
     setProdInitialStock('100');
     setProdDesc('');
+    setProdLocation('');
+    setExtraUnits([]);
+    setProdImageName('');
+    setProdImageSize(0);
+    setProdImagePreview('');
+    setFormTab('basic');
     setFormError(null);
   };
 
@@ -329,6 +336,12 @@ export default function MasterDataPage({ subTab, setSubTab }) {
     setProdMinStock(product.minStock ?? '10');
     setProdInitialStock(String(product.currentStockBase ?? 0));
     setProdDesc('');
+    setProdLocation(product.location || '');
+    setExtraUnits([]);
+    setProdImageName('');
+    setProdImageSize(0);
+    setProdImagePreview('');
+    setFormTab('basic');
     setIsEditMode(false);
     setIsAddDrawerOpen(true);
   };
@@ -346,6 +359,12 @@ export default function MasterDataPage({ subTab, setSubTab }) {
     setProdMinStock(product.minStock ?? '10');
     setProdInitialStock(String(product.currentStockBase ?? 0));
     setProdDesc('');
+    setProdLocation(product.location || '');
+    setExtraUnits([]);
+    setProdImageName('');
+    setProdImageSize(0);
+    setProdImagePreview('');
+    setFormTab('basic');
     setIsEditMode(true);
     setIsAddDrawerOpen(true);
   };
@@ -389,6 +408,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
           categoryId: prodCatId,
           brandId: prodBrand || null,
           baseUnit: prodBaseUnit,
+          location: prodLocation || null,
           minStock: parseFloat(prodMinStock) || 10,
           buyPrice: parseFloat(prodBuyPrice) || 0,
           sellPrice: parseFloat(prodSellPrice) || 0,
@@ -397,12 +417,23 @@ export default function MasterDataPage({ subTab, setSubTab }) {
       return;
     }
 
+    const validExtras = extraUnits
+      .filter((u) => u.unitName?.trim() && parseFloat(u.conversionFactor) > 0 && parseFloat(u.sellPrice) > 0)
+      .map((u, idx) => ({
+        unitName: u.unitName.trim(),
+        conversionFactor: parseFloat(u.conversionFactor),
+        buyPrice: parseFloat(u.buyPrice) || 0,
+        sellPrice: parseFloat(u.sellPrice),
+        level: idx + 2,
+      }));
+
     const payload = {
       name: prodName,
       sku: prodSku,
       categoryId: prodCatId,
       brandId: prodBrand || null,
       baseUnit: prodBaseUnit,
+      location: prodLocation || null,
       minStock: parseFloat(prodMinStock) || 10,
       initialStock: parseFloat(prodInitialStock) || 0,
       units: [
@@ -413,6 +444,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
           sellPrice: parseFloat(prodSellPrice),
           level: 1,
         },
+        ...validExtras,
       ],
     };
 
@@ -471,9 +503,9 @@ export default function MasterDataPage({ subTab, setSubTab }) {
     (p) => (categoryFilter === 'all' || String(p.categoryId) === categoryFilter) && (brandFilter === 'all' || p.brandId === brandFilter),
   );
 
-  const pageCount = Math.max(1, Math.ceil(visibleProducts.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
   const curPage = Math.min(page, pageCount);
-  const pageRows = visibleProducts.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
+  const pageRows = visibleProducts.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   // Aturan konversi satuan = satuan jual nyata dari tiap produk (hanya baca; diubah lewat form produk)
   const unitConversions = products.flatMap((p) =>
@@ -581,7 +613,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
       </div>
 
       {/* 4 Stat Cards - Responsive Grid without horizontal overflow */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
         <StatCard
           icon={Database}
           iconBg="bg-emerald-50 text-[#16845B]"
@@ -616,7 +648,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
       </div>
 
       {/* Subtabs Bar - Fully Interactive */}
-      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto pb-1">
+      <div className="flex border-b border-[#DEDCCF] gap-2 overflow-x-auto scrollbar-none pb-1">
         {subMenus.map((tab) => {
           const isActive = activeTabKey === tab.id;
           return (
@@ -641,14 +673,17 @@ export default function MasterDataPage({ subTab, setSubTab }) {
       {activeTabKey === 'products' && (
         <>
           {/* Filter and Search Bar */}
-          <div className="bg-white p-4 rounded-card border border-[#DEDCCF] shadow-card flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[240px]">
+          <div className="bg-white p-3 sm:p-4 rounded-card border border-[#DEDCCF] shadow-card flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
               <Search className="w-4 h-4 text-[#8C877D] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Cari produk, SKU, atau kategori..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full pl-10 pr-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-semibold text-[#252922] focus:outline-none focus:border-[#234536] focus:bg-white transition"
               />
             </div>
@@ -656,7 +691,10 @@ export default function MasterDataPage({ subTab, setSubTab }) {
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
               >
                 <option value="all">Semua Kategori</option>
@@ -669,7 +707,10 @@ export default function MasterDataPage({ subTab, setSubTab }) {
 
               <select
                 value={brandFilter}
-                onChange={(e) => setBrandFilter(e.target.value)}
+                onChange={(e) => {
+                  setBrandFilter(e.target.value);
+                  setPage(1);
+                }}
                 className="px-3 py-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922] focus:outline-none focus:border-[#234536]"
               >
                 <option value="all">Semua Merek</option>
@@ -683,6 +724,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                   setSearch('');
                   setCategoryFilter('all');
                   setBrandFilter('all');
+                  setPage(1);
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] rounded-control text-xs font-bold text-[#625D53] transition"
               >
@@ -742,7 +784,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                               onClick={() => isAdmin && handleRowClick(p)}
                               className={`hover:bg-[#F7F4ED]/60 transition ${isAdmin ? 'cursor-pointer' : ''}`}
                             >
-                              <td className="py-3 px-3 text-[#8C877D] font-medium">{(curPage - 1) * PAGE_SIZE + idx + 1}</td>
+                              <td className="py-3 px-3 text-[#8C877D] font-medium">{(curPage - 1) * pageSize + idx + 1}</td>
                               <td className="py-3 px-3">
                                 <div className="flex items-center gap-2.5">
                                   <MaterialImage name={p.name} sku={p.sku} className="w-8 h-8 shrink-0" />
@@ -808,36 +850,14 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                 </table>
               </div>
 
-              <div className="p-3 border-t border-[#DEDCCF] bg-[#F7F4ED]/50 flex items-center justify-between text-xs text-[#625D53]">
-                <div>
-                  Menampilkan <span className="font-bold">{pageRows.length}</span> dari <span className="font-bold">{visibleProducts.length}</span> produk
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    disabled={curPage <= 1}
-                    onClick={() => setPage(curPage - 1)}
-                    className="px-2 py-1 rounded border border-[#DEDCCF] bg-white font-bold disabled:opacity-40"
-                  >
-                    &lt;
-                  </button>
-                  {Array.from({ length: pageCount }, (_, k) => k + 1).map((n) => (
-                    <button
-                      key={n}
-                      onClick={() => setPage(n)}
-                      className={`px-2.5 py-1 rounded font-bold ${n === curPage ? 'bg-[#234536] text-white' : 'border border-[#DEDCCF] bg-white'}`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                  <button
-                    disabled={curPage >= pageCount}
-                    onClick={() => setPage(curPage + 1)}
-                    className="px-2 py-1 rounded border border-[#DEDCCF] bg-white font-bold disabled:opacity-40"
-                  >
-                    &gt;
-                  </button>
-                </div>
-              </div>
+              <Pagination
+                page={curPage}
+                pageSize={pageSize}
+                totalItems={visibleProducts.length}
+                itemLabel="produk"
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             </div>
 
           {/* Slide-over Right Drawer: Tambah / Edit / Detail Produk */}
@@ -847,7 +867,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                 className="fixed inset-0 bg-[#252922]/50 backdrop-blur-xs transition-opacity duration-300"
                 onClick={() => setIsAddDrawerOpen(false)}
               />
-              <div className="fixed inset-y-0 right-0 max-w-full flex pl-10 pointer-events-none">
+              <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10 pointer-events-none">
                 <div className="w-screen max-w-lg bg-white shadow-2xl border-l border-[#DEDCCF] pointer-events-auto flex flex-col h-full animate-in slide-in-from-right duration-300">
                   <div className="flex items-center justify-between p-4 border-b border-[#DEDCCF] bg-[#F7F4ED]">
                     <div>
@@ -870,17 +890,17 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                     </button>
                   </div>
 
-                  <div className="flex border-b border-[#DEDCCF] px-4 gap-1 text-xs bg-white">
+                  <div className="flex border-b border-[#DEDCCF] px-4 gap-1 text-xs bg-white overflow-x-auto scrollbar-none">
                     {[
                       { id: 'basic', label: 'Informasi Dasar' },
                       { id: 'price', label: 'Harga & Stok' },
                       { id: 'units', label: 'Satuan & Konversi' },
-                      { id: 'other', label: 'Lainnya' },
                     ].map((t) => (
                       <button
                         key={t.id}
+                        type="button"
                         onClick={() => setFormTab(t.id)}
-                        className={`py-3 px-3 font-bold border-b-2 transition ${
+                        className={`py-3 px-3 font-bold border-b-2 transition whitespace-nowrap ${
                           formTab === t.id
                             ? 'border-[#234536] text-[#234536]'
                             : 'border-transparent text-[#625D53] hover:text-[#252922]'
@@ -900,35 +920,77 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                   <form onSubmit={handleCreateProductSubmit} className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
                     {formTab === 'basic' && (
                       <>
-                        <div className="p-4 rounded-card border-2 border-dashed border-[#DEDCCF] bg-[#F7F4ED]/50 flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-stone-100 flex items-center justify-center text-[#8C877D]">
-                              <ImageIcon className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <div className="font-bold text-[#252922]">Upload Foto Produk</div>
-                              <div className="text-[10px] text-[#8C877D]">PNG/JPG, maks 2MB</div>
+                        <div className="p-3.5 rounded-card border-2 border-dashed border-[#DEDCCF] bg-[#F7F4ED]/50 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {prodImagePreview ? (
+                              <img
+                                src={prodImagePreview}
+                                alt={prodImageName || 'Pratinjau foto produk'}
+                                className="w-11 h-11 rounded-lg object-cover border border-[#DEDCCF] shrink-0 bg-white"
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-lg bg-stone-100 flex items-center justify-center text-[#8C877D] shrink-0">
+                                <ImageIcon className="w-5 h-5" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#252922] truncate">
+                                {prodImageName || 'Upload Foto Produk'}
+                              </div>
+                              <div className="text-[10px] text-[#8C877D] truncate">
+                                {prodImageName
+                                  ? `${Math.max(1, Math.round(prodImageSize / 1024))} KB • Siap digunakan`
+                                  : 'PNG/JPG, maks 2MB'}
+                              </div>
                             </div>
                           </div>
                           <input
                             ref={imageInputRef}
                             type="file"
-                            accept="image/*"
+                            accept="image/png,image/jpeg,image/webp"
                             className="hidden"
                             onChange={(e) => {
                               const file = e.target.files?.[0];
-                              if (file) {
-                                showToast('success', `Foto material "${file.name}" berhasil dipilih!`);
+                              e.target.value = '';
+                              if (!file) return;
+                              if (!file.type.startsWith('image/')) {
+                                showToast('error', 'Berkas harus berupa gambar (PNG/JPG/WebP).');
+                                return;
                               }
+                              if (file.size > 2 * 1024 * 1024) {
+                                showToast('error', 'Ukuran foto produk maksimal 2MB.');
+                                return;
+                              }
+                              setProdImageName(file.name);
+                              setProdImageSize(file.size);
+                              const reader = new FileReader();
+                              reader.onload = () => setProdImagePreview(String(reader.result || ''));
+                              reader.readAsDataURL(file);
+                              showToast('success', `Foto material "${file.name}" berhasil dipilih!`);
                             }}
                           />
-                          <button
-                            type="button"
-                            onClick={() => imageInputRef.current?.click()}
-                            className="px-3 py-1.5 rounded-control bg-white border border-[#DEDCCF] font-bold text-xs hover:bg-[#F7F4ED] transition cursor-pointer"
-                          >
-                            Pilih Gambar
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {prodImageName && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setProdImageName('');
+                                  setProdImageSize(0);
+                                  setProdImagePreview('');
+                                }}
+                                className="px-2 py-1.5 rounded-control bg-white border border-rose-200 text-rose-600 font-bold text-[11px] hover:bg-rose-50 transition cursor-pointer"
+                              >
+                                Hapus
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => imageInputRef.current?.click()}
+                              className="px-3 py-1.5 rounded-control bg-white border border-[#DEDCCF] font-bold text-xs hover:bg-[#F7F4ED] transition cursor-pointer"
+                            >
+                              {prodImageName ? 'Ganti Gambar' : 'Pilih Gambar'}
+                            </button>
+                          </div>
                         </div>
 
                         <div>
@@ -1015,10 +1077,12 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                           </div>
 
                           <div>
-                            <label className="font-bold text-[#252922] block mb-1">Berat / Isi (Opsional)</label>
+                            <label className="font-bold text-[#252922] block mb-1">Lokasi Rak / Gudang</label>
                             <input
                               type="text"
-                              placeholder="Contoh: 50 Kg"
+                              placeholder="Contoh: Gudang Utama - Rak A1"
+                              value={prodLocation}
+                              onChange={(e) => setProdLocation(e.target.value)}
                               className="w-full p-2 bg-[#F7F4ED] border border-[#DEDCCF] rounded-control"
                             />
                           </div>
@@ -1085,9 +1149,139 @@ export default function MasterDataPage({ subTab, setSubTab }) {
                       </>
                     )}
 
-                    {(formTab === 'units' || formTab === 'other') && (
-                      <div className="p-4 bg-[#F7F4ED] rounded-control border border-[#DEDCCF] text-[#625D53] text-center">
-                        Fitur konversi satuan multi-tingkat otomatis terkonfigurasi pada tab ini saat produk disimpan.
+                    {formTab === 'units' && (
+                      <div className="space-y-3">
+                        <div className="p-3 bg-[#F7F4ED] rounded-control border border-[#DEDCCF] space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-extrabold text-[#252922]">Satuan Dasar (Level 1)</span>
+                            <span className="px-2 py-0.5 rounded bg-emerald-100 text-[#16845B] text-[10px] font-bold">
+                              1 {prodBaseUnit} = 1 {prodBaseUnit}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#625D53]">
+                            Modal: <b>{formatRupiah(parseFloat(prodBuyPrice) || 0)}</b> • Jual:{' '}
+                            <b className="text-[#234536]">{formatRupiah(parseFloat(prodSellPrice) || 0)}</b>
+                          </div>
+                        </div>
+
+                        {selectedProduct ? (
+                          <div className="space-y-2">
+                            <div className="font-bold text-[#252922]">Daftar Satuan Terdaftar</div>
+                            {(selectedProduct.units || []).length > 0 ? (
+                              <div className="divide-y divide-[#DEDCCF] border border-[#DEDCCF] rounded-control overflow-hidden bg-white">
+                                {(selectedProduct.units || []).map((u) => (
+                                  <div key={u.id} className="p-2.5 flex items-center justify-between gap-2 text-[11px]">
+                                    <div>
+                                      <span className="font-extrabold text-[#252922]">{u.unitName}</span>
+                                      <span className="text-[#8C877D] ml-1.5">
+                                        (= {u.conversionFactor} {selectedProduct.baseUnit})
+                                      </span>
+                                    </div>
+                                    <div className="font-bold text-[#16845B] whitespace-nowrap">
+                                      {formatRupiah(u.sellPrice)}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-[#8C877D]">Belum ada satuan tambahan.</p>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <div className="font-bold text-[#252922]">Satuan Tambahan (Opsional)</div>
+                                <p className="text-[10px] text-[#8C877D]">
+                                  Contoh: 1 Dus = 20 {prodBaseUnit}, atau 1 Sak = 50 {prodBaseUnit}.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExtraUnits((prev) => [
+                                    ...prev,
+                                    { unitName: '', conversionFactor: '', buyPrice: '', sellPrice: '' },
+                                  ])
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-control bg-white border border-[#DEDCCF] hover:bg-[#F7F4ED] text-[11px] font-bold text-[#234536]"
+                              >
+                                <Plus className="w-3.5 h-3.5" /> Tambah Satuan
+                              </button>
+                            </div>
+
+                            {extraUnits.length === 0 ? (
+                              <div className="p-3 rounded-control border border-dashed border-[#DEDCCF] text-center text-[11px] text-[#8C877D]">
+                                Produk akan disimpan dengan satuan dasar <b>{prodBaseUnit}</b>. Klik &ldquo;Tambah Satuan&rdquo; bila dijual dalam kemasan grosir/satuan lebih besar.
+                              </div>
+                            ) : (
+                              extraUnits.map((eu, idx) => (
+                                <div key={idx} className="p-3 bg-[#F7F4ED] rounded-control border border-[#DEDCCF] space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-extrabold text-[#234536]">Satuan Level {idx + 2}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setExtraUnits((prev) => prev.filter((_, i) => i !== idx))}
+                                      className="text-rose-600 hover:text-rose-700 text-[11px] font-bold flex items-center gap-1"
+                                    >
+                                      <Trash2 className="w-3 h-3" /> Hapus
+                                    </button>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <input
+                                      type="text"
+                                      placeholder="Nama (mis. Dus 20kg)"
+                                      value={eu.unitName}
+                                      onChange={(e) =>
+                                        setExtraUnits((prev) =>
+                                          prev.map((row, i) => (i === idx ? { ...row, unitName: e.target.value } : row)),
+                                        )
+                                      }
+                                      className="w-full p-2 bg-white border border-[#DEDCCF] rounded-control text-xs font-semibold"
+                                    />
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      step="any"
+                                      placeholder={`Isi (${prodBaseUnit})`}
+                                      value={eu.conversionFactor}
+                                      onChange={(e) =>
+                                        setExtraUnits((prev) =>
+                                          prev.map((row, i) => (i === idx ? { ...row, conversionFactor: e.target.value } : row)),
+                                        )
+                                      }
+                                      className="w-full p-2 bg-white border border-[#DEDCCF] rounded-control text-xs font-semibold"
+                                    />
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      placeholder="Harga Beli (Rp)"
+                                      value={eu.buyPrice}
+                                      onChange={(e) =>
+                                        setExtraUnits((prev) =>
+                                          prev.map((row, i) => (i === idx ? { ...row, buyPrice: e.target.value } : row)),
+                                        )
+                                      }
+                                      className="w-full p-2 bg-white border border-[#DEDCCF] rounded-control text-xs"
+                                    />
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      placeholder="Harga Jual (Rp)"
+                                      value={eu.sellPrice}
+                                      onChange={(e) =>
+                                        setExtraUnits((prev) =>
+                                          prev.map((row, i) => (i === idx ? { ...row, sellPrice: e.target.value } : row)),
+                                        )
+                                      }
+                                      className="w-full p-2 bg-white border border-[#DEDCCF] rounded-control text-xs font-bold text-[#234536]"
+                                    />
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -1780,7 +1974,7 @@ export default function MasterDataPage({ subTab, setSubTab }) {
       )}
 
       {/* Global Toast Feedback & Import Input */}
-      <Toast toast={toast} onClose={() => setToast({ show: false, type: 'info', message: '' })} />
+      <Toast toast={toast} onClose={clearToast} />
       <input ref={importFileRef} type="file" accept=".csv" onChange={handleImportCsv} className="hidden" />
     </div>
   );

@@ -19,18 +19,18 @@ export default function StatCard({
         onClick ? 'cursor-pointer hover:border-[#234536] hover:shadow-card-hover' : ''
       } ${className}`}
     >
-      <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
         {Icon && (
-          <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
-            <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+          <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
+            <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </div>
         )}
         <div className="min-w-0 flex-1 overflow-hidden">
-          <div className="text-[11px] font-semibold text-[#625D53] truncate" title={title}>
+          <div className="text-[10px] sm:text-[11px] font-semibold text-[#625D53] truncate" title={title}>
             {title}
           </div>
           <div
-            className="text-base xl:text-lg font-extrabold text-[#252922] tracking-tight leading-tight mt-0.5 whitespace-nowrap"
+            className="text-sm sm:text-base xl:text-lg font-extrabold text-[#252922] tracking-tight leading-tight mt-0.5 truncate"
             title={typeof value === 'string' ? value : undefined}
           >
             {value}

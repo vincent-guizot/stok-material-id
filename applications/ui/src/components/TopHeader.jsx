@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../services/api.js';
 import WorkerAvatar from './WorkerAvatar.jsx';
+import { useSettings } from '../hooks/useSettings.js';
 import { getDefaultHomeForRole } from '../utils/rbac.js';
 import {
   Search,
-  Barcode,
   Bell,
   ChevronDown,
   Calendar,
@@ -28,26 +28,34 @@ const SEARCH_PLACEHOLDER = {
   help: 'Cari bantuan, fitur, atau pertanyaan...',
 };
 
-// Tombol di sisi kanan header per halaman (mengikuti mockup)
+// Tombol info kontekstual di sisi kanan header per halaman
 const HEADER_EXTRAS = {
-  pos: ['scan', 'wholesale'],
-  inventory: ['scan', 'wholesale'],
-  debts: ['wholesale'],
-  master: ['wholesale'],
-  checkout: ['today', 'wholesale'],
+  pos: [],
+  inventory: [],
+  debts: [],
+  master: [],
+  checkout: ['today'],
   reports: ['range', 'branch'],
   suppliers: [],
   settings: [],
   help: [],
 };
 
+const readNotifsKey = (userId) => `stokmaterial_read_notifs_${userId || 'guest'}`;
+const loadReadIds = (userId) => {
+  try {
+    const raw = localStorage.getItem(readNotifsKey(userId));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 export default function TopHeader({
   activeTab,
   user,
   logout,
-  isWholesale,
-  setIsWholesale,
-  onOpenBarcodeScanner,
   globalSearch,
   setGlobalSearch,
   onToggleMobileSidebar,
@@ -59,7 +67,15 @@ export default function TopHeader({
   })();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [readState, setReadState] = useState(() => ({
+    userId: user?.id,
+    ids: loadReadIds(user?.id),
+  }));
+  const [justSeenState, setJustSeenState] = useState({ userId: user?.id, ids: [] });
   const navigate = useNavigate();
+
+  const readNotifIds = readState.userId === user?.id ? readState.ids : loadReadIds(user?.id);
+  const justSeenIds = justSeenState.userId === user?.id ? justSeenState.ids : [];
 
   const notificationsRef = useRef(null);
   const profileRef = useRef(null);
@@ -106,13 +122,35 @@ export default function TopHeader({
     enabled: !!user,
   });
   const notifications = notif?.data || [];
-  const notifTotal = notif?.meta?.total ?? notifications.length;
-  const { data: settings } = useQuery({
-    queryKey: ['settings'],
-    queryFn: async () => (await api.get('/settings')).data.data,
-    enabled: !!user,
-    staleTime: 60000,
-  });
+  const readSet = new Set(readNotifIds);
+  const unreadNotifs = notifications.filter((n) => !readSet.has(n.id));
+  const unreadCount = unreadNotifs.length;
+
+  const markIdsAsRead = (ids) => {
+    if (!ids.length) return;
+    setReadState((prev) => {
+      const base = prev.userId === user?.id ? prev.ids : loadReadIds(user?.id);
+      const merged = Array.from(new Set([...base, ...ids])).slice(-100);
+      try {
+        localStorage.setItem(readNotifsKey(user?.id), JSON.stringify(merged));
+      } catch {
+        // Ignore storage errors
+      }
+      return { userId: user?.id, ids: merged };
+    });
+  };
+
+  const handleToggleNotifications = () => {
+    const nextOpen = !showNotifications;
+    setShowNotifications(nextOpen);
+    setShowProfileMenu(false);
+    if (nextOpen && unreadNotifs.length > 0) {
+      const ids = unreadNotifs.map((n) => n.id);
+      setJustSeenState({ userId: user?.id, ids });
+      markIdsAsRead(ids);
+    }
+  };
+  const { settings } = useSettings();
   const { data: branches = [] } = useQuery({
     queryKey: ['branches'],
     queryFn: async () => (await api.get('/branches')).data.data,
@@ -129,7 +167,7 @@ export default function TopHeader({
   return (
     <header className="h-[52px] bg-white border-b border-[#DEDCCF] flex items-center shrink-0 z-20">
       {/* Brand: logo + nama (selebar sidebar di desktop) */}
-      <div className="flex items-center gap-2.5 px-3 lg:w-[232px] shrink-0">
+      <div className="flex items-center gap-2 px-2 sm:px-3 lg:w-[232px] shrink-0">
         <button
           onClick={onToggleMobileSidebar}
           className="lg:hidden p-1.5 rounded-control bg-[#F7F4ED] hover:bg-[#ECEAE2] border border-[#DEDCCF] text-[#252922] transition shrink-0"
@@ -147,20 +185,20 @@ export default function TopHeader({
         </button>
       </div>
 
-      <div className="flex-1 min-w-0 px-3 sm:px-4 flex items-center justify-between gap-2.5">
+      <div className="flex-1 min-w-0 px-2 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-2.5">
       {/* Global Search Bar */}
-      <div className="flex-1 max-w-[540px]">
+      <div className="flex-1 min-w-0 max-w-[540px]">
         <div className="relative flex items-center">
-          <Search className="w-3.5 h-3.5 text-[#8C877D] absolute left-3 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[#8C877D] absolute left-2.5 sm:left-3 pointer-events-none" />
           <input
             id="global-search-input"
             type="text"
             placeholder={SEARCH_PLACEHOLDER[activeTab] || 'Cari data di sistem...'}
             value={globalSearch || ''}
             onChange={(e) => setGlobalSearch && setGlobalSearch(e.target.value)}
-            className="w-full pl-9 pr-14 py-1.5 text-xs font-medium bg-[#F7F4ED] border border-[#DEDCCF] rounded-control focus:outline-none focus:border-[#234536] focus:bg-white text-[#252922] placeholder-[#8C877D] transition"
+            className="w-full pl-8 sm:pl-9 pr-2.5 xl:pr-14 py-1.5 text-xs font-medium bg-[#F7F4ED] border border-[#DEDCCF] rounded-control focus:outline-none focus:border-[#234536] focus:bg-white text-[#252922] placeholder-[#8C877D] transition"
           />
-          <div className="absolute right-2 px-1.5 py-0.5 rounded bg-white border border-[#DEDCCF] text-[10px] font-mono text-[#8C877D] font-medium">
+          <div className="hidden xl:block absolute right-2 px-1.5 py-0.5 rounded bg-white border border-[#DEDCCF] text-[10px] font-mono text-[#8C877D] font-medium">
             Ctrl+K
           </div>
         </div>
@@ -168,33 +206,6 @@ export default function TopHeader({
 
       {/* Right Controls */}
       <div className="flex items-center gap-1.5 sm:gap-2">
-        {(HEADER_EXTRAS[activeTab] || []).includes('scan') && (
-          <button
-            onClick={onOpenBarcodeScanner}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-control bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] text-xs font-bold text-[#252922] transition"
-          >
-            <Barcode className="w-4 h-4 text-[#234536]" />
-            <span>Scan</span>
-            <span className="text-[10px] px-1 py-0.2 rounded font-mono bg-[#F7F4ED] text-[#8C877D] border border-[#DEDCCF]">F3</span>
-          </button>
-        )}
-
-        {(HEADER_EXTRAS[activeTab] || []).includes('wholesale') && (
-          <button
-            onClick={() => setIsWholesale && setIsWholesale(!isWholesale)}
-            aria-pressed={!!isWholesale}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-control text-xs font-bold transition border ${
-              isWholesale
-                ? 'bg-[#C6A46A] text-white border-[#C6A46A] shadow-xs'
-                : 'bg-white hover:bg-[#F7F4ED] text-[#252922] border-[#DEDCCF]'
-            }`}
-            title="Aktifkan perhitungan harga grosir"
-          >
-            <span className="w-4 h-4 rounded-full bg-[#F6E3BF] text-[#B45309] flex items-center justify-center font-extrabold text-[10px]">%</span>
-            <span className="hidden md:inline">Grosir</span>
-          </button>
-        )}
-
         {(HEADER_EXTRAS[activeTab] || []).includes('today') && (
           <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-white border border-[#DEDCCF] rounded-control text-xs font-bold text-[#252922]">
             <Calendar className="w-4 h-4 text-[#234536]" />
@@ -225,25 +236,25 @@ export default function TopHeader({
         {/* Notifications Bell */}
         <div className="relative" ref={notificationsRef}>
           <button
-            onClick={() => {
-              setShowNotifications(!showNotifications);
-              setShowProfileMenu(false);
-            }}
-            className="w-11 h-11 rounded-control bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] flex items-center justify-center text-[#252922] relative transition"
+            onClick={handleToggleNotifications}
+            aria-label={unreadCount > 0 ? `Notifikasi (${unreadCount} belum dibaca)` : 'Notifikasi'}
+            className="w-9 h-9 rounded-control bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] flex items-center justify-center text-[#252922] relative transition shrink-0"
           >
             <Bell className="w-4 h-4" />
-            {notifTotal > 0 && (
+            {unreadCount > 0 && (
               <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-[#C62828] text-white text-[10px] font-extrabold rounded-full flex items-center justify-center shadow-xs">
-                {notifTotal > 99 ? '99+' : notifTotal}
+                {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
           </button>
 
           {/* Notifications Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-card shadow-modal border border-[#DEDCCF] p-3 z-50">
+            <div className="fixed sm:absolute right-3 sm:right-0 top-[56px] sm:top-auto sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-80 max-w-sm bg-white rounded-card shadow-modal border border-[#DEDCCF] p-3 z-50">
               <div className="flex items-center justify-between pb-2 border-b border-[#DEDCCF]">
-                <div className="text-xs font-bold text-[#252922]">Notifikasi Sistem ({notifTotal})</div>
+                <div className="text-xs font-bold text-[#252922]">
+                  Notifikasi Sistem ({notifications.length})
+                </div>
                 <button
                   onClick={() => setShowNotifications(false)}
                   className="text-[11px] text-[#234536] font-semibold hover:underline"
@@ -256,25 +267,40 @@ export default function TopHeader({
                 {notifications.length === 0 && (
                   <div className="py-6 text-center text-xs text-[#8C877D]">Tidak ada notifikasi. Semua aman.</div>
                 )}
-                {notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    onClick={() => {
-                      setShowNotifications(false);
-                      if (n.link) navigate(n.link);
-                    }}
-                    className="p-2 rounded-control bg-[#F7F4ED]/60 border border-[#DEDCCF]/70 text-xs hover:bg-[#F7F4ED] transition cursor-pointer"
-                  >
-                    <div className="font-bold text-[#252922] flex items-center gap-1.5">
-                      {n.type === 'warning' && <AlertTriangle className="w-3.5 h-3.5 text-[#D97706]" />}
-                      {n.type === 'danger' && <AlertTriangle className="w-3.5 h-3.5 text-[#C62828]" />}
-                      {n.type === 'success' && <CheckCircle className="w-3.5 h-3.5 text-[#16845B]" />}
-                      <span>{n.title}</span>
+                {notifications.map((n) => {
+                  const isNewlySeen = justSeenIds.includes(n.id);
+                  return (
+                    <div
+                      key={n.id}
+                      onClick={() => {
+                        markIdsAsRead([n.id]);
+                        setShowNotifications(false);
+                        if (n.link) navigate(n.link);
+                      }}
+                      className={`p-2 rounded-control border text-xs hover:bg-[#F7F4ED] transition cursor-pointer ${
+                        isNewlySeen
+                          ? 'bg-emerald-50/60 border-emerald-200'
+                          : 'bg-[#F7F4ED]/60 border-[#DEDCCF]/70'
+                      }`}
+                    >
+                      <div className="font-bold text-[#252922] flex items-center justify-between gap-1.5">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          {n.type === 'warning' && <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0" />}
+                          {n.type === 'danger' && <AlertTriangle className="w-3.5 h-3.5 text-[#C62828] shrink-0" />}
+                          {n.type === 'success' && <CheckCircle className="w-3.5 h-3.5 text-[#16845B] shrink-0" />}
+                          <span className="truncate">{n.title}</span>
+                        </span>
+                        {isNewlySeen && (
+                          <span className="px-1.5 py-0.2 rounded-full bg-[#234536] text-white text-[9px] font-bold shrink-0">
+                            Baru
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-[#625D53] mt-0.5">{n.desc}</div>
+                      <div className="text-[10px] text-[#8C877D] mt-1">{timeAgo(n.at)}</div>
                     </div>
-                    <div className="text-[11px] text-[#625D53] mt-0.5">{n.desc}</div>
-                    <div className="text-[10px] text-[#8C877D] mt-1">{timeAgo(n.at)}</div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -287,23 +313,23 @@ export default function TopHeader({
               setShowProfileMenu(!showProfileMenu);
               setShowNotifications(false);
             }}
-            className="flex items-center gap-2.5 p-1.5 sm:px-2.5 rounded-control bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] transition"
+            className="flex items-center gap-1.5 sm:gap-2 p-1 sm:px-2.5 rounded-control bg-white hover:bg-[#F7F4ED] border border-[#DEDCCF] transition shrink-0"
           >
-            <WorkerAvatar size={34} helmet="#234536" shirt="#234536" title="Profil" />
-            <div className="text-left hidden sm:block">
-              <div className="text-xs font-extrabold text-[#252922] leading-tight">
+            <WorkerAvatar size={30} helmet="#234536" shirt="#234536" title="Profil" />
+            <div className="text-left hidden sm:block max-w-[110px]">
+              <div className="text-xs font-extrabold text-[#252922] leading-tight truncate">
                 {user?.role === 'admin' ? 'Admin' : user?.role === 'cashier' ? 'Kasir' : 'Gudang'}
               </div>
-              <div className="text-[10px] text-[#625D53] font-medium leading-none">
+              <div className="text-[10px] text-[#625D53] font-medium leading-none truncate">
                 {settings?.storeName || 'Toko'}
               </div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-[#625D53]" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#625D53] hidden sm:block" />
           </button>
 
           {/* Profile & Role Switch Menu */}
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-64 bg-white rounded-card shadow-modal border border-[#DEDCCF] p-3 z-50">
+            <div className="fixed sm:absolute right-3 sm:right-0 top-[56px] sm:top-auto sm:mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-card shadow-modal border border-[#DEDCCF] p-3 z-50">
               <div className="pb-2.5 border-b border-[#DEDCCF]">
                 <div className="text-xs font-extrabold text-[#252922]">{user?.name || '-'}</div>
                 <div className="text-[11px] text-[#625D53]">

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Truck, Plus } from 'lucide-react';
 import api from '../../services/api.js';
 import { Modal, Field, EmptyState, LoadingRows, ErrorBox, ProductUnitSelect } from '../../components/ui/common.jsx';
+import Pagination from '../../components/Pagination.jsx';
 import { inputCls, btnPrimary, btnGhost, errMsg, fmtDateTime, fmtNum } from '../../components/ui/helpers.js';
 import { useMovements, INVALIDATE_AFTER_STOCK } from './useMovements.js';
 
@@ -14,6 +15,8 @@ export default function StockOutTab({ products, onToast }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(blank);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const set = (patch) => setF((p) => ({ ...p, ...patch }));
   const product = products.find((p) => p.id === f.productId);
 
@@ -22,7 +25,7 @@ export default function StockOutTab({ products, onToast }) {
     onSuccess: (res) => {
       INVALIDATE_AFTER_STOCK.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
       setOpen(false);
-      onToast('success', res.message);
+      onToast('success', res?.message || 'Barang keluar berhasil dicatat dan stok berkurang.');
     },
     onError: (err) => setError(errMsg(err, 'Gagal mencatat barang keluar.')),
   });
@@ -36,6 +39,9 @@ export default function StockOutTab({ products, onToast }) {
     save.mutate({ ...f, qty: Number(f.qty) });
   };
   const rows = q.data || [];
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pagedRows = rows.slice((curPage - 1) * pageSize, curPage * pageSize);
   const openForm = () => { setF(blank); setError(''); setOpen(true); };
 
   return (
@@ -52,16 +58,17 @@ export default function StockOutTab({ products, onToast }) {
         <EmptyState icon={Truck} title="Belum ada barang keluar" desc="Catat pengiriman ke proyek atau pemakaian internal agar stok tetap akurat."
           action={<button onClick={openForm} className={btnPrimary}><Plus className="w-3.5 h-3.5" /> Catat Barang Keluar</button>} />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F4ED] border-b border-[#DEDCCF] text-[#8C877D] font-bold">
-              <tr>
-                <th className="py-2.5 px-3">NO. SURAT JALAN</th><th className="py-2.5 px-3">WAKTU</th><th className="py-2.5 px-3">TUJUAN</th>
-                <th className="py-2.5 px-3">PENERIMA</th><th className="py-2.5 px-3">MATERIAL</th><th className="py-2.5 px-3">SOPIR</th><th className="py-2.5 px-3">DICATAT OLEH</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#DEDCCF]/70">
-              {rows.map((m) => (
+        <div className="border border-[#DEDCCF] rounded-control overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F7F4ED] border-b border-[#DEDCCF] text-[#8C877D] font-bold">
+                <tr>
+                  <th className="py-2.5 px-3">NO. SURAT JALAN</th><th className="py-2.5 px-3">WAKTU</th><th className="py-2.5 px-3">TUJUAN</th>
+                  <th className="py-2.5 px-3">PENERIMA</th><th className="py-2.5 px-3">MATERIAL</th><th className="py-2.5 px-3">SOPIR</th><th className="py-2.5 px-3">DICATAT OLEH</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#DEDCCF]/70">
+                {pagedRows.map((m) => (
                 <tr key={m.id} className="hover:bg-[#F7F4ED]/50 transition">
                   <td className="py-3 px-3 font-mono font-bold text-[#234536]">{m.refNo}</td>
                   <td className="py-3 px-3 text-[#625D53]">{fmtDateTime(m.createdAt)}</td>
@@ -72,8 +79,17 @@ export default function StockOutTab({ products, onToast }) {
                   <td className="py-3 px-3 text-[#625D53]">{m.creator?.name || '-'}</td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
+          <Pagination
+            page={curPage}
+            pageSize={pageSize}
+            totalItems={rows.length}
+            itemLabel="surat jalan"
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
         </div>
       )}
 
