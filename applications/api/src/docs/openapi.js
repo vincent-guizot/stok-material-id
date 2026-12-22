@@ -9,7 +9,7 @@ const envelope = (data, { message = 'Request processed successfully', meta } = {
     data,
     meta: meta || { type: 'object', nullable: true, example: null },
     error: { type: 'object', nullable: true, example: null },
-    requestId: { type: 'string', format: 'uuid', example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
+    requestId: { type: 'string', nullable: true, example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
   },
 });
 
@@ -39,6 +39,7 @@ const err = (codes) =>
             403: 'FORBIDDEN — Insufficient role permissions',
             404: 'NOT_FOUND — Requested resource not found',
             409: 'CONFLICT — Duplicate unique value or calculation mismatch',
+            503: 'SERVICE_UNAVAILABLE — Database or upstream dependency unavailable',
           }[c] || 'ERROR',
         content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } },
       },
@@ -125,7 +126,7 @@ export function buildOpenApi() {
             data: { nullable: true, example: null },
             meta: { nullable: true, example: null },
             error: { $ref: '#/components/schemas/Error' },
-            requestId: { type: 'string', format: 'uuid' },
+            requestId: { type: 'string', nullable: true, example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
           },
         },
         Pagination: {
@@ -147,13 +148,23 @@ export function buildOpenApi() {
             to: { type: 'string', format: 'date', example: '2026-01-31' },
           },
         },
+        AuthUser: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            name: { type: 'string', example: 'Vincent G (Owner)' },
+            username: { type: 'string', example: 'vincent' },
+            email: { type: 'string', format: 'email', nullable: true, example: 'vincent@owner.com' },
+            role: { type: 'string', enum: ALL_ROLES, example: 'admin' },
+          },
+        },
         User: {
           type: 'object',
           properties: {
             id: { type: 'string', format: 'uuid' },
             name: { type: 'string', example: 'Vincent G (Owner)' },
             username: { type: 'string', example: 'vincent' },
-            email: { type: 'string', format: 'email', example: 'vincent@owner.com' },
+            email: { type: 'string', format: 'email', nullable: true, example: 'vincent@owner.com' },
             role: { type: 'string', enum: ALL_ROLES, example: 'admin' },
             isActive: { type: 'boolean', example: true },
             createdAt: { type: 'string', format: 'date-time' },
@@ -161,10 +172,10 @@ export function buildOpenApi() {
         },
         UserBrief: {
           type: 'object',
+          nullable: true,
           properties: {
             id: { type: 'string', format: 'uuid' },
             name: { type: 'string', example: 'Dino (Kasir Depan)' },
-            username: { type: 'string', example: 'dino' },
           },
         },
         AuthTokens: {
@@ -181,21 +192,33 @@ export function buildOpenApi() {
             accessToken: { type: 'string' },
             refreshToken: { type: 'string' },
             tokens: { $ref: '#/components/schemas/AuthTokens' },
-            user: { $ref: '#/components/schemas/User' },
+            user: { $ref: '#/components/schemas/AuthUser' },
           },
         },
         LoginRequest: {
           type: 'object',
           required: ['password'],
           properties: {
-            email: { type: 'string', format: 'email', example: 'vincent@owner.com' },
-            username: { type: 'string', example: 'vincent' },
+            email: { type: 'string', example: 'vincent@owner.com', description: 'Email atau username' },
+            username: { type: 'string', example: 'vincent', description: 'Alternatif selain email' },
+            identifier: { type: 'string', example: 'vincent@owner.com', description: 'Alias fallback untuk email/username' },
             password: { type: 'string', example: '123' },
           },
         },
         RegisterRequest: {
           type: 'object',
           required: ['name', 'password'],
+          properties: {
+            name: { type: 'string', example: 'Budi Kasir' },
+            username: { type: 'string', example: 'budi', description: 'Opsional; diturunkan dari email jika kosong' },
+            email: { type: 'string', format: 'email', example: 'budi@mail.com' },
+            password: { type: 'string', example: 'rahasia123' },
+            role: { type: 'string', enum: ALL_ROLES, default: 'cashier' },
+          },
+        },
+        CreateUserRequest: {
+          type: 'object',
+          required: ['name', 'username', 'password'],
           properties: {
             name: { type: 'string', example: 'Budi Kasir' },
             username: { type: 'string', example: 'budi' },
@@ -306,7 +329,8 @@ export function buildOpenApi() {
             method: { type: 'string', example: 'POST' },
             path: { type: 'string', example: '/api/v1/transactions' },
             statusCode: { type: 'integer', example: 201 },
-            requestId: { type: 'string', format: 'uuid' },
+            requestId: { type: 'string', nullable: true },
+            details: { type: 'object', nullable: true, additionalProperties: true },
             createdAt: { type: 'string', format: 'date-time' },
           },
         },
@@ -334,13 +358,30 @@ export function buildOpenApi() {
             id: { type: 'string', format: 'uuid' },
             name: { type: 'string', example: 'Semen Gresik' },
             origin: { type: 'string', nullable: true, example: 'Indonesia' },
-            productCount: { type: 'integer', example: 2 },
             createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' },
+          },
+        },
+        BrandListItem: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            name: { type: 'string', example: 'Semen Gresik' },
+            origin: { type: 'string', nullable: true, example: 'Indonesia' },
+            productCount: { type: 'integer', example: 2 },
+            mainCategory: { type: 'string', nullable: true, example: 'Semen & Mortar' },
           },
         },
         BrandRequest: {
           type: 'object',
           required: ['name'],
+          properties: {
+            name: { type: 'string', example: 'Semen Gresik' },
+            origin: { type: 'string', example: 'Indonesia' },
+          },
+        },
+        UpdateBrandRequest: {
+          type: 'object',
           properties: {
             name: { type: 'string', example: 'Semen Gresik' },
             origin: { type: 'string', example: 'Indonesia' },
@@ -360,6 +401,12 @@ export function buildOpenApi() {
             paymentTerms: { type: 'string', example: 'Tempo 30 Hari' },
             status: { type: 'string', example: 'Aktif' },
             isActive: { type: 'boolean', example: true },
+            purchaseCount: { type: 'integer', example: 4 },
+            purchaseTotal: { type: 'number', example: 15200000 },
+            unpaidTotal: { type: 'number', example: 2500000 },
+            lastPurchaseDate: { type: 'string', format: 'date', nullable: true },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' },
           },
         },
         SupplierRequest: {
@@ -374,6 +421,21 @@ export function buildOpenApi() {
             email: { type: 'string', format: 'email' },
             address: { type: 'string' },
             paymentTerms: { type: 'string', example: 'Tempo 14 Hari' },
+            status: { type: 'string', default: 'Aktif', example: 'Aktif' },
+          },
+        },
+        UpdateSupplierRequest: {
+          type: 'object',
+          properties: {
+            code: { type: 'string', example: 'SI-009' },
+            name: { type: 'string', example: 'PT Baja Jaya' },
+            category: { type: 'string', example: 'Besi & Baja Ringan' },
+            contactPerson: { type: 'string' },
+            phone: { type: 'string' },
+            email: { type: 'string', format: 'email' },
+            address: { type: 'string' },
+            paymentTerms: { type: 'string', example: 'Tempo 14 Hari' },
+            status: { type: 'string', example: 'Aktif' },
           },
         },
         ProductUnit: {
@@ -389,13 +451,32 @@ export function buildOpenApi() {
             isBase: { type: 'boolean', example: false },
           },
         },
+        ProductDetail: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            sku: { type: 'string', example: 'SMN-GRS-50' },
+            name: { type: 'string', example: 'Semen Gresik 50 Kg' },
+            categoryId: { type: 'string', format: 'uuid', nullable: true },
+            brandId: { type: 'string', format: 'uuid', nullable: true },
+            baseUnit: { type: 'string', example: 'Kg' },
+            minStock: { type: 'number', example: 500 },
+            currentStockBase: { type: 'number', example: 5000 },
+            location: { type: 'string', nullable: true, example: 'Gudang A - Rak 1' },
+            isActive: { type: 'boolean', example: true },
+            category: { $ref: '#/components/schemas/Category' },
+            units: { type: 'array', items: { $ref: '#/components/schemas/ProductUnit' } },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' },
+          },
+        },
         Product: {
           type: 'object',
           properties: {
             id: { type: 'string', format: 'uuid' },
             sku: { type: 'string', example: 'SMN-GRS-50' },
             name: { type: 'string', example: 'Semen Gresik 50 Kg' },
-            categoryId: { type: 'string', format: 'uuid' },
+            categoryId: { type: 'string', format: 'uuid', nullable: true },
             brandId: { type: 'string', format: 'uuid', nullable: true },
             baseUnit: { type: 'string', example: 'Kg' },
             minStock: { type: 'number', example: 500 },
@@ -404,21 +485,41 @@ export function buildOpenApi() {
             isLowStock: { type: 'boolean', example: false },
             location: { type: 'string', nullable: true, example: 'Gudang A - Rak 1' },
             isActive: { type: 'boolean', example: true },
+            category: { $ref: '#/components/schemas/Category' },
+            brand: { $ref: '#/components/schemas/Brand' },
             units: { type: 'array', items: { $ref: '#/components/schemas/ProductUnit' } },
+            wholesale: { type: 'array', items: { $ref: '#/components/schemas/WholesalePrice' } },
           },
         },
         ProductRequest: {
           type: 'object',
-          required: ['sku', 'name', 'categoryId', 'baseUnit'],
+          required: ['sku', 'name', 'baseUnit'],
           properties: {
             sku: { type: 'string', example: 'SMN-NEW-50' },
             name: { type: 'string', example: 'Semen Nusantara 50 Kg' },
-            categoryId: { type: 'string', format: 'uuid' },
+            categoryId: { type: 'string', format: 'uuid', nullable: true },
+            brandId: { type: 'string', format: 'uuid', nullable: true },
+            baseUnit: { type: 'string', example: 'Kg' },
+            minStock: { type: 'number', example: 200 },
+            initialStock: { type: 'number', default: 0, example: 1000 },
+            location: { type: 'string', example: 'Gudang Utama' },
+            units: { type: 'array', items: { $ref: '#/components/schemas/ProductUnit' } },
+          },
+        },
+        UpdateProductRequest: {
+          type: 'object',
+          properties: {
+            sku: { type: 'string', example: 'SMN-NEW-50' },
+            name: { type: 'string', example: 'Semen Nusantara 50 Kg' },
+            categoryId: { type: 'string', format: 'uuid', nullable: true },
             brandId: { type: 'string', format: 'uuid', nullable: true },
             baseUnit: { type: 'string', example: 'Kg' },
             minStock: { type: 'number', example: 200 },
             currentStockBase: { type: 'number', example: 1000 },
+            buyPrice: { type: 'number', example: 57000, description: 'Shortcut update harga beli satuan level 1 jika units tidak dikirim' },
+            sellPrice: { type: 'number', example: 64000, description: 'Shortcut update harga jual satuan level 1 jika units tidak dikirim' },
             location: { type: 'string', example: 'Gudang Utama' },
+            isActive: { type: 'boolean' },
             units: { type: 'array', items: { $ref: '#/components/schemas/ProductUnit' } },
           },
         },
@@ -433,13 +534,40 @@ export function buildOpenApi() {
             price: { type: 'number', example: 61500 },
             target: { type: 'string', nullable: true, example: 'Mandor / Proyek' },
             isActive: { type: 'boolean', example: true },
+            product: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                sku: { type: 'string' },
+                name: { type: 'string' },
+              },
+            },
+            unit: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                unitName: { type: 'string' },
+                sellPrice: { type: 'number' },
+              },
+            },
           },
         },
         WholesaleRequest: {
           type: 'object',
-          required: ['productId', 'unitId', 'label', 'minQty', 'price'],
+          required: ['unitId', 'label', 'minQty', 'price'],
           properties: {
-            productId: { type: 'string', format: 'uuid' },
+            unitId: { type: 'string', format: 'uuid', description: 'productId otomatis diturunkan dari unitId' },
+            label: { type: 'string', example: 'Harga Proyek' },
+            minQty: { type: 'number', example: 10 },
+            price: { type: 'number', example: 62000 },
+            target: { type: 'string', example: 'Mandor / Proyek' },
+          },
+        },
+        UpdateWholesaleRequest: {
+          type: 'object',
+          properties: {
             unitId: { type: 'string', format: 'uuid' },
             label: { type: 'string', example: 'Harga Proyek' },
             minQty: { type: 'number', example: 10 },
@@ -461,6 +589,31 @@ export function buildOpenApi() {
             isActive: { type: 'boolean', example: true },
           },
         },
+        CustomerListItem: {
+          allOf: [
+            { $ref: '#/components/schemas/Customer' },
+            {
+              type: 'object',
+              properties: {
+                remainingCredit: { type: 'number', example: 7500000 },
+                usagePercent: { type: 'number', example: 25 },
+                creditStatus: { type: 'string', enum: ['HEALTHY', 'WARNING', 'OVER_LIMIT'], example: 'HEALTHY' },
+              },
+            },
+          ],
+        },
+        CustomerDetail: {
+          allOf: [
+            { $ref: '#/components/schemas/Customer' },
+            {
+              type: 'object',
+              properties: {
+                transactions: { type: 'array', items: { $ref: '#/components/schemas/Transaction' } },
+                debtPayments: { type: 'array', items: { $ref: '#/components/schemas/DebtPayment' } },
+              },
+            },
+          ],
+        },
         CustomerRequest: {
           type: 'object',
           required: ['name'],
@@ -470,6 +623,17 @@ export function buildOpenApi() {
             address: { type: 'string' },
             creditLimit: { type: 'number', example: 5000000 },
             termDays: { type: 'integer', example: 14 },
+          },
+        },
+        UpdateCustomerRequest: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', example: 'Mandor Budi' },
+            phone: { type: 'string', example: '081299887766' },
+            address: { type: 'string' },
+            creditLimit: { type: 'number', example: 5000000 },
+            termDays: { type: 'integer', example: 14 },
+            isActive: { type: 'boolean' },
           },
         },
         TransactionItem: {
@@ -504,7 +668,7 @@ export function buildOpenApi() {
             customerId: { type: 'string', format: 'uuid', nullable: true },
             discount: { type: 'number', example: 0 },
             discountPercent: { type: 'number', example: 0 },
-            paymentMethod: { type: 'string', enum: ['CASH', 'TRANSFER', 'QRIS', 'CARD', 'DEBT'], default: 'CASH' },
+            paymentMethod: { type: 'string', enum: ['CASH', 'TRANSFER', 'QRIS', 'CARD', 'DEBT', 'KASBON'], default: 'CASH' },
             useWholesale: { type: 'boolean', default: true },
             expectedTotal: { type: 'number', example: 128000 },
             idempotencyKey: { type: 'string', example: 'pos-2026-0001' },
@@ -528,11 +692,13 @@ export function buildOpenApi() {
               type: 'array',
               items: {
                 type: 'object',
-                required: ['method', 'amount'],
+                required: ['amount'],
                 properties: {
-                  method: { type: 'string', enum: ['CASH', 'TRANSFER', 'QRIS', 'CARD', 'DEBT'], example: 'CASH' },
+                  method: { type: 'string', enum: ['CASH', 'TRANSFER', 'QRIS', 'CARD', 'DEBT', 'KASBON'], example: 'CASH' },
+                  paymentMethod: { type: 'string', enum: ['CASH', 'TRANSFER', 'QRIS', 'CARD', 'DEBT', 'KASBON'], description: 'Alias untuk method' },
                   amount: { type: 'number', example: 150000 },
                   referenceNo: { type: 'string', nullable: true },
+                  referenceNumber: { type: 'string', nullable: true, description: 'Alias untuk referenceNo' },
                 },
               },
             },
@@ -543,6 +709,7 @@ export function buildOpenApi() {
           properties: {
             id: { type: 'string', format: 'uuid' },
             invoiceNumber: { type: 'string', example: 'INV-20260115-0001' },
+            idempotencyKey: { type: 'string', nullable: true },
             customerId: { type: 'string', format: 'uuid', nullable: true },
             cashierId: { type: 'string', format: 'uuid' },
             transactionDate: { type: 'string', format: 'date-time' },
@@ -558,6 +725,17 @@ export function buildOpenApi() {
             paymentStatus: { type: 'string', enum: ['PAID', 'PARTIAL', 'UNPAID'] },
             dueDate: { type: 'string', format: 'date', nullable: true },
             notes: { type: 'string', nullable: true },
+            customer: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                name: { type: 'string' },
+                phone: { type: 'string', nullable: true },
+                address: { type: 'string', nullable: true },
+              },
+            },
+            cashier: { $ref: '#/components/schemas/UserBrief' },
             items: { type: 'array', items: { $ref: '#/components/schemas/TransactionItem' } },
             payments: { type: 'array', items: { $ref: '#/components/schemas/TransactionPayment' } },
             createdAt: { type: 'string', format: 'date-time' },
@@ -585,6 +763,16 @@ export function buildOpenApi() {
             paymentDate: { type: 'string', format: 'date-time' },
             receivedBy: { type: 'string', format: 'uuid' },
             notes: { type: 'string', nullable: true },
+            customer: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                name: { type: 'string' },
+                phone: { type: 'string', nullable: true },
+              },
+            },
+            collector: { $ref: '#/components/schemas/UserBrief' },
           },
         },
         DebtPayResult: {
@@ -598,18 +786,27 @@ export function buildOpenApi() {
         DebtSummary: {
           type: 'object',
           properties: {
-            totalDebt: { type: 'number', example: 7500000 },
-            overdueTotal: { type: 'number', example: 1200000 },
-            overdueCustomers: { type: 'integer', example: 1 },
-            activeDebtors: { type: 'integer', example: 3 },
+            totals: {
+              type: 'object',
+              properties: {
+                outstanding: { type: 'number', example: 7500000 },
+                overdue: { type: 'number', example: 1200000 },
+                overdueCustomers: { type: 'integer', example: 1 },
+                overLimitCount: { type: 'integer', example: 0 },
+                customerCount: { type: 'integer', example: 3 },
+                paidThisMonthAmount: { type: 'number', example: 2500000 },
+                paidThisMonthCount: { type: 'integer', example: 4 },
+              },
+            },
             customers: {
               type: 'object',
               additionalProperties: {
                 type: 'object',
                 properties: {
-                  debt: { type: 'number' },
-                  overdue: { type: 'number' },
-                  unpaidCount: { type: 'integer' },
+                  txCount: { type: 'integer', example: 5 },
+                  lastTransactionAt: { type: 'string', format: 'date-time', nullable: true },
+                  lastPaymentAt: { type: 'string', format: 'date-time', nullable: true },
+                  overdue: { type: 'number', example: 0 },
                 },
               },
             },
@@ -634,6 +831,18 @@ export function buildOpenApi() {
             unitName: { type: 'string', nullable: true, example: 'Sak 50kg' },
             qtyInput: { type: 'number', nullable: true, example: 10 },
             notes: { type: 'string', nullable: true },
+            createdBy: { type: 'string', format: 'uuid', nullable: true },
+            product: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                sku: { type: 'string' },
+                name: { type: 'string' },
+                baseUnit: { type: 'string' },
+              },
+            },
+            creator: { $ref: '#/components/schemas/UserBrief' },
             createdAt: { type: 'string', format: 'date-time' },
           },
         },
@@ -711,7 +920,8 @@ export function buildOpenApi() {
           type: 'object',
           properties: {
             refNo: { type: 'string', example: 'OPN-20260115-01' },
-            adjustedCount: { type: 'integer', example: 2 },
+            checked: { type: 'integer', example: 5 },
+            adjusted: { type: 'integer', example: 2 },
             results: {
               type: 'array',
               items: {
@@ -719,9 +929,9 @@ export function buildOpenApi() {
                 properties: {
                   productId: { type: 'string', format: 'uuid' },
                   name: { type: 'string' },
-                  previousStock: { type: 'number' },
-                  newStock: { type: 'number' },
-                  diff: { type: 'number' },
+                  before: { type: 'number' },
+                  physical: { type: 'number' },
+                  difference: { type: 'number' },
                 },
               },
             },
@@ -757,6 +967,17 @@ export function buildOpenApi() {
             paidAmount: { type: 'number', example: 2280000 },
             paidAt: { type: 'string', format: 'date', nullable: true },
             notes: { type: 'string', nullable: true },
+            createdBy: { type: 'string', format: 'uuid', nullable: true },
+            supplier: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                id: { type: 'string', format: 'uuid' },
+                code: { type: 'string' },
+                name: { type: 'string' },
+              },
+            },
+            creator: { $ref: '#/components/schemas/UserBrief' },
             items: { type: 'array', items: { $ref: '#/components/schemas/PurchaseItem' } },
           },
         },
@@ -794,6 +1015,7 @@ export function buildOpenApi() {
             amount: { type: 'number', example: 150000 },
             paymentMethod: { type: 'string', enum: ['CASH', 'TRANSFER', 'QRIS', 'CARD'] },
             createdBy: { type: 'string', format: 'uuid', nullable: true },
+            creator: { $ref: '#/components/schemas/UserBrief' },
             createdAt: { type: 'string', format: 'date-time' },
           },
         },
@@ -896,6 +1118,20 @@ export function buildOpenApi() {
               properties: { outstanding: { type: 'number' }, customers: { type: 'integer' } },
             },
             lowStockCount: { type: 'integer' },
+            recent: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  invoiceNumber: { type: 'string' },
+                  createdAt: { type: 'string', format: 'date-time' },
+                  totalAmount: { type: 'number' },
+                  paymentStatus: { type: 'string', enum: ['PAID', 'PARTIAL', 'UNPAID'] },
+                  customer: { type: 'string', nullable: true },
+                },
+              },
+            },
           },
         },
         PurchasesReport: {
@@ -1079,6 +1315,15 @@ export function buildOpenApi() {
             status: { type: 'string', enum: ['Aktif', 'Dalam Persiapan', 'Nonaktif'], default: 'Aktif' },
           },
         },
+        UpdateBranchRequest: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', example: 'Cabang Sentosa Barat' },
+            address: { type: 'string' },
+            type: { type: 'string', example: 'Depo Material' },
+            status: { type: 'string', enum: ['Aktif', 'Dalam Persiapan', 'Nonaktif'] },
+          },
+        },
         Settings: {
           type: 'object',
           properties: {
@@ -1101,6 +1346,33 @@ export function buildOpenApi() {
             emptyStockAlert: { type: 'string', example: '0' },
             allowMinusStock: { type: 'string', enum: ['yes', 'no'], example: 'no' },
             showHppCashier: { type: 'string', enum: ['yes', 'no'], example: 'no' },
+            branches: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            usersList: { type: 'array', items: { type: 'object', additionalProperties: true } },
+          },
+        },
+        UpdateSettingsRequest: {
+          type: 'object',
+          properties: {
+            storeName: { type: 'string', example: 'Toko Sentosa' },
+            storeAddress: { type: 'string' },
+            storePhone: { type: 'string' },
+            storeEmail: { type: 'string', format: 'email' },
+            logoUrl: { type: 'string', nullable: true },
+            headerReceipt: { type: 'string' },
+            footerReceipt: { type: 'string' },
+            showLogo: { type: 'boolean' },
+            showAddress: { type: 'boolean' },
+            showPhone: { type: 'boolean' },
+            showCashier: { type: 'boolean' },
+            showThanks: { type: 'boolean' },
+            autoPrint: { type: 'boolean' },
+            taxRate: { type: 'number', example: 0 },
+            lowStockAlert: { type: 'string', example: '50' },
+            emptyStockAlert: { type: 'string', example: '0' },
+            allowMinusStock: { type: 'string', enum: ['yes', 'no'], example: 'no' },
+            showHppCashier: { type: 'string', enum: ['yes', 'no'], example: 'no' },
+            branches: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            usersList: { type: 'array', items: { type: 'object', additionalProperties: true } },
           },
         },
         NotificationItem: {
@@ -1151,7 +1423,7 @@ export function buildOpenApi() {
             app: { type: 'string', example: 'StokMaterial.id' },
             createdAt: { type: 'string', format: 'date-time' },
             rowCounts: { type: 'object', additionalProperties: { type: 'integer' } },
-            data: { type: 'object', additionalProperties: { type: 'array', items: { type: 'object' } } },
+            data: { type: 'object', additionalProperties: { type: 'array', items: { type: 'object', additionalProperties: true } } },
           },
         },
       },
@@ -1162,7 +1434,10 @@ export function buildOpenApi() {
         get: {
           tags: ['Observability'],
           summary: 'Health check API dan konektivitas PostgreSQL',
-          responses: { 200: ok('Service healthy', { $ref: '#/components/schemas/HealthData' }) },
+          responses: {
+            200: ok('Service healthy', { $ref: '#/components/schemas/HealthData' }),
+            ...err([503]),
+          },
         },
       },
       '/version': {
@@ -1244,7 +1519,7 @@ export function buildOpenApi() {
           security: secured,
           requestBody: jsonBody('RegisterRequest'),
           responses: {
-            201: ok('Pengguna terdaftar', { $ref: '#/components/schemas/User' }),
+            201: ok('Pengguna terdaftar', { $ref: '#/components/schemas/AuthUser' }),
             ...err([400, 401, 403, 409]),
           },
         },
@@ -1255,7 +1530,7 @@ export function buildOpenApi() {
           summary: 'Ambil profil pengguna aktif',
           security: secured,
           responses: {
-            200: ok('Profil aktif', { $ref: '#/components/schemas/User' }),
+            200: ok('Profil aktif', { $ref: '#/components/schemas/AuthUser' }),
             ...err([401]),
           },
         },
@@ -1268,7 +1543,7 @@ export function buildOpenApi() {
           requestBody: jsonBody('ChangePasswordRequest'),
           responses: {
             200: ok('Kata sandi diperbarui', { nullable: true, example: null }),
-            ...err([400, 401]),
+            ...err([400, 401, 404]),
           },
         },
       },
@@ -1288,7 +1563,7 @@ export function buildOpenApi() {
           tags: ['Users'],
           summary: 'Tambah akun staf baru (Admin)',
           security: secured,
-          requestBody: jsonBody('RegisterRequest'),
+          requestBody: jsonBody('CreateUserRequest'),
           responses: {
             201: ok('Pengguna ditambahkan', { $ref: '#/components/schemas/User' }),
             ...err([400, 401, 403, 409]),
@@ -1337,7 +1612,7 @@ export function buildOpenApi() {
           summary: 'Daftar merek material',
           security: secured,
           responses: {
-            200: ok('Daftar merek', { type: 'array', items: { $ref: '#/components/schemas/Brand' } }, { meta: paginatedMeta }),
+            200: ok('Daftar merek', { type: 'array', items: { $ref: '#/components/schemas/BrandListItem' } }, { meta: paginatedMeta }),
             ...err([401]),
           },
         },
@@ -1358,10 +1633,10 @@ export function buildOpenApi() {
           summary: 'Perbarui merek (Admin)',
           security: secured,
           parameters: idParam,
-          requestBody: jsonBody('BrandRequest'),
+          requestBody: jsonBody('UpdateBrandRequest'),
           responses: {
             200: ok('Merek diperbarui', { $ref: '#/components/schemas/Brand' }),
-            ...err([400, 401, 403, 404]),
+            ...err([400, 401, 403, 404, 409]),
           },
         },
         delete: {
@@ -1371,7 +1646,7 @@ export function buildOpenApi() {
           parameters: idParam,
           responses: {
             200: ok('Merek dihapus', { nullable: true, example: null }),
-            ...err([400, 401, 403, 404]),
+            ...err([401, 403, 404, 409]),
           },
         },
       },
@@ -1414,10 +1689,10 @@ export function buildOpenApi() {
           summary: 'Perbarui supplier (Admin)',
           security: secured,
           parameters: idParam,
-          requestBody: jsonBody('SupplierRequest'),
+          requestBody: jsonBody('UpdateSupplierRequest'),
           responses: {
             200: ok('Supplier diperbarui', { $ref: '#/components/schemas/Supplier' }),
-            ...err([400, 401, 403, 404]),
+            ...err([400, 401, 403, 404, 409]),
           },
         },
         delete: {
@@ -1454,7 +1729,7 @@ export function buildOpenApi() {
           security: secured,
           requestBody: jsonBody('ProductRequest'),
           responses: {
-            201: ok('Produk dibuat', { $ref: '#/components/schemas/Product' }),
+            201: ok('Produk dibuat', { $ref: '#/components/schemas/ProductDetail' }),
             ...err([400, 401, 403, 409]),
           },
         },
@@ -1466,7 +1741,7 @@ export function buildOpenApi() {
           security: secured,
           parameters: idParam,
           responses: {
-            200: ok('Detail produk', { $ref: '#/components/schemas/Product' }),
+            200: ok('Detail produk', { $ref: '#/components/schemas/ProductDetail' }),
             ...err([401, 404]),
           },
         },
@@ -1475,10 +1750,10 @@ export function buildOpenApi() {
           summary: 'Perbarui produk dan satuan (Admin)',
           security: secured,
           parameters: idParam,
-          requestBody: jsonBody('ProductRequest'),
+          requestBody: jsonBody('UpdateProductRequest'),
           responses: {
-            200: ok('Produk diperbarui', { $ref: '#/components/schemas/Product' }),
-            ...err([400, 401, 403, 404]),
+            200: ok('Produk diperbarui', { $ref: '#/components/schemas/ProductDetail' }),
+            ...err([400, 401, 403, 404, 409]),
           },
         },
         delete: {
@@ -1521,7 +1796,7 @@ export function buildOpenApi() {
           summary: 'Perbarui aturan harga grosir (Admin)',
           security: secured,
           parameters: idParam,
-          requestBody: jsonBody('WholesaleRequest'),
+          requestBody: jsonBody('UpdateWholesaleRequest'),
           responses: {
             200: ok('Aturan grosir diperbarui', { $ref: '#/components/schemas/WholesalePrice' }),
             ...err([400, 401, 403, 404]),
@@ -1546,7 +1821,7 @@ export function buildOpenApi() {
           summary: 'Daftar mandor/kontraktor dan status kredit',
           security: secured,
           responses: {
-            200: ok('Daftar pelanggan', { type: 'array', items: { $ref: '#/components/schemas/Customer' } }, { meta: paginatedMeta }),
+            200: ok('Daftar pelanggan', { type: 'array', items: { $ref: '#/components/schemas/CustomerListItem' } }, { meta: paginatedMeta }),
             ...err([401]),
           },
         },
@@ -1568,7 +1843,7 @@ export function buildOpenApi() {
           security: secured,
           parameters: idParam,
           responses: {
-            200: ok('Detail pelanggan', { $ref: '#/components/schemas/Customer' }),
+            200: ok('Detail pelanggan', { $ref: '#/components/schemas/CustomerDetail' }),
             ...err([401, 404]),
           },
         },
@@ -1577,7 +1852,7 @@ export function buildOpenApi() {
           summary: 'Perbarui profil atau plafon kredit pelanggan',
           security: secured,
           parameters: idParam,
-          requestBody: jsonBody('CustomerRequest'),
+          requestBody: jsonBody('UpdateCustomerRequest'),
           responses: {
             200: ok('Pelanggan diperbarui', { $ref: '#/components/schemas/Customer' }),
             ...err([400, 401, 404]),
@@ -1590,7 +1865,7 @@ export function buildOpenApi() {
           parameters: idParam,
           responses: {
             200: ok('Pelanggan dihapus', { nullable: true, example: null }),
-            ...err([401, 403, 404]),
+            ...err([400, 401, 403, 404]),
           },
         },
       },
@@ -1603,8 +1878,8 @@ export function buildOpenApi() {
           security: secured,
           parameters: [
             { name: 'customerId', in: 'query', required: false, schema: { type: 'string', format: 'uuid' } },
-            ...dateRangeParams,
-            ...paginationParams,
+            { name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['PAID', 'PARTIAL', 'UNPAID'] } },
+            { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, default: 50 } },
           ],
           responses: {
             200: ok('Daftar transaksi', { type: 'array', items: { $ref: '#/components/schemas/Transaction' } }, { meta: paginatedMeta }),
@@ -1621,7 +1896,7 @@ export function buildOpenApi() {
             200: ok('Transaksi idempoten sudah tersimpan sebelumnya', { $ref: '#/components/schemas/Transaction' }, {
               meta: { type: 'object', properties: { duplicate: { type: 'boolean', example: true } } },
             }),
-            ...err([400, 401, 409]),
+            ...err([400, 401, 404, 409]),
           },
         },
       },
@@ -1633,7 +1908,10 @@ export function buildOpenApi() {
           requestBody: jsonBody('CheckoutRequest'),
           responses: {
             201: ok('Transaksi berhasil disimpan', { $ref: '#/components/schemas/Transaction' }),
-            ...err([400, 401, 409]),
+            200: ok('Transaksi idempoten sudah tersimpan sebelumnya', { $ref: '#/components/schemas/Transaction' }, {
+              meta: { type: 'object', properties: { duplicate: { type: 'boolean', example: true } } },
+            }),
+            ...err([400, 401, 404, 409]),
           },
         },
       },
@@ -1740,11 +2018,32 @@ export function buildOpenApi() {
           security: secured,
           parameters: [
             { name: 'productId', in: 'query', required: false, schema: { type: 'string', format: 'uuid' } },
-            { name: 'type', in: 'query', required: false, schema: { type: 'string', enum: ['SALE', 'IN', 'ADJUSTMENT', 'RETURN', 'OUT', 'TRANSFER', 'OPNAME'] } },
-            ...paginationParams,
+            {
+              name: 'type',
+              in: 'query',
+              required: false,
+              description: 'Single or comma-separated types (SALE, IN, ADJUSTMENT, RETURN, OUT, TRANSFER, OPNAME)',
+              schema: { type: 'string', example: 'IN,OUT' },
+            },
+            ...dateRangeParams,
+            { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 500, default: 100 } },
           ],
           responses: {
-            200: ok('Daftar mutasi stok', { type: 'array', items: { $ref: '#/components/schemas/StockMovement' } }, { meta: paginatedMeta }),
+            200: ok(
+              'Daftar mutasi stok',
+              { type: 'array', items: { $ref: '#/components/schemas/StockMovement' } },
+              {
+                meta: {
+                  type: 'object',
+                  properties: {
+                    count: { type: 'integer' },
+                    limit: { type: 'integer' },
+                    today: { type: 'integer' },
+                    pagination: { $ref: '#/components/schemas/Pagination' },
+                  },
+                },
+              },
+            ),
             ...err([401]),
           },
         },
@@ -1760,10 +2059,23 @@ export function buildOpenApi() {
             { name: 'supplierId', in: 'query', required: false, schema: { type: 'string', format: 'uuid' } },
             { name: 'paymentStatus', in: 'query', required: false, schema: { type: 'string', enum: ['LUNAS', 'BELUM_LUNAS'] } },
             ...dateRangeParams,
-            ...paginationParams,
+            { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 500, default: 100 } },
           ],
           responses: {
-            200: ok('Daftar pembelian', { type: 'array', items: { $ref: '#/components/schemas/Purchase' } }, { meta: paginatedMeta }),
+            200: ok(
+              'Daftar pembelian',
+              { type: 'array', items: { $ref: '#/components/schemas/Purchase' } },
+              {
+                meta: {
+                  type: 'object',
+                  properties: {
+                    count: { type: 'integer' },
+                    limit: { type: 'integer' },
+                    pagination: { $ref: '#/components/schemas/Pagination' },
+                  },
+                },
+              },
+            ),
             ...err([401]),
           },
         },
@@ -1793,15 +2105,6 @@ export function buildOpenApi() {
           summary: 'Tandai pelunasan hutang pembelian supplier (Admin)',
           security: secured,
           parameters: idParam,
-          requestBody: jsonBody(
-            {
-              type: 'object',
-              properties: {
-                notes: { type: 'string', example: 'Lunas transfer BCA' },
-              },
-            },
-            false,
-          ),
           responses: { 200: ok('Pembelian dilunasi', { $ref: '#/components/schemas/Purchase' }), ...err([401, 403, 404, 409]) },
         },
       },
@@ -1817,7 +2120,19 @@ export function buildOpenApi() {
             ...dateRangeParams,
           ],
           responses: {
-            200: ok('Daftar biaya operasional', { type: 'array', items: { $ref: '#/components/schemas/Expense' } }, { meta: paginatedMeta }),
+            200: ok(
+              'Daftar biaya operasional',
+              { type: 'array', items: { $ref: '#/components/schemas/Expense' } },
+              {
+                meta: {
+                  type: 'object',
+                  properties: {
+                    categories: { type: 'array', items: { type: 'string' } },
+                    pagination: { $ref: '#/components/schemas/Pagination' },
+                  },
+                },
+              },
+            ),
             ...err([401, 403]),
           },
         },
@@ -1918,7 +2233,7 @@ export function buildOpenApi() {
           summary: 'Perbarui cabang (Admin)',
           security: secured,
           parameters: idParam,
-          requestBody: jsonBody('BranchRequest'),
+          requestBody: jsonBody('UpdateBranchRequest'),
           responses: { 200: ok('Cabang diperbarui', { $ref: '#/components/schemas/Branch' }), ...err([400, 401, 403, 404]) },
         },
         delete: {
@@ -1941,14 +2256,14 @@ export function buildOpenApi() {
           tags: ['Settings'],
           summary: 'Perbarui preferensi toko & PPN (Admin)',
           security: secured,
-          requestBody: jsonBody('Settings'),
+          requestBody: jsonBody('UpdateSettingsRequest'),
           responses: { 200: ok('Pengaturan diperbarui', { $ref: '#/components/schemas/Settings' }), ...err([400, 401, 403]) },
         },
         post: {
           tags: ['Settings'],
           summary: 'Alias perbarui preferensi toko & PPN (Admin)',
           security: secured,
-          requestBody: jsonBody('Settings'),
+          requestBody: jsonBody('UpdateSettingsRequest'),
           responses: { 200: ok('Pengaturan diperbarui', { $ref: '#/components/schemas/Settings' }), ...err([400, 401, 403]) },
         },
       },
@@ -1960,7 +2275,19 @@ export function buildOpenApi() {
           summary: 'Daftar notifikasi stok kritis, kasbon jatuh tempo & hutang supplier',
           security: secured,
           responses: {
-            200: ok('Daftar notifikasi', { type: 'array', items: { $ref: '#/components/schemas/NotificationItem' } }, { meta: paginatedMeta }),
+            200: ok(
+              'Daftar notifikasi',
+              { type: 'array', items: { $ref: '#/components/schemas/NotificationItem' } },
+              {
+                meta: {
+                  type: 'object',
+                  properties: {
+                    total: { type: 'integer' },
+                    pagination: { $ref: '#/components/schemas/Pagination' },
+                  },
+                },
+              },
+            ),
             ...err([401]),
           },
         },
@@ -1994,15 +2321,6 @@ export function buildOpenApi() {
           tags: ['Backup'],
           summary: 'Unduh snapshot cadangan penuh seluruh data toko (tanpa hash password) (Admin)',
           security: secured,
-          requestBody: jsonBody(
-            {
-              type: 'object',
-              properties: {
-                notes: { type: 'string', example: 'Backup harian manual' },
-              },
-            },
-            false,
-          ),
           responses: {
             200: {
               description: 'Berkas JSON backup diunduh (attachment)',

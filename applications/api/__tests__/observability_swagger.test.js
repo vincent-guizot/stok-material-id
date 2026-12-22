@@ -163,6 +163,7 @@ describe('Observability, 5 Default Users, Refresh Auth, DELETE 200 & OpenAPI 3.0
     expect(doc.components?.schemas?.GenericRecord).toBeUndefined();
 
     const mutating = new Set(['post', 'put', 'patch']);
+    const noBodyMutatingPaths = new Set(['/auth/logout', '/purchases/{id}/pay', '/backup']);
     for (const [pathKey, methods] of paths) {
       for (const [method, op] of Object.entries(methods)) {
         const responseKeys = Object.keys(op.responses || {});
@@ -171,7 +172,7 @@ describe('Observability, 5 Default Users, Refresh Auth, DELETE 200 & OpenAPI 3.0
           const schema = op.responses[statusCode]?.content?.['application/json']?.schema;
           expect(schema).toBeDefined();
         }
-        if (mutating.has(method) && pathKey !== '/auth/logout') {
+        if (mutating.has(method) && !noBodyMutatingPaths.has(pathKey)) {
           const reqSchema = op.requestBody?.content?.['application/json']?.schema;
           expect(reqSchema).toBeDefined();
         }
