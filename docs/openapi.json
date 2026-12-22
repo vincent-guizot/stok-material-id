@@ -154,7 +154,8 @@
           },
           "requestId": {
             "type": "string",
-            "format": "uuid"
+            "nullable": true,
+            "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
           }
         }
       },
@@ -210,6 +211,38 @@
           }
         }
       },
+      "AuthUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Vincent G (Owner)"
+          },
+          "username": {
+            "type": "string",
+            "example": "vincent"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true,
+            "example": "vincent@owner.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "cashier",
+              "warehouse"
+            ],
+            "example": "admin"
+          }
+        }
+      },
       "User": {
         "type": "object",
         "properties": {
@@ -228,6 +261,7 @@
           "email": {
             "type": "string",
             "format": "email",
+            "nullable": true,
             "example": "vincent@owner.com"
           },
           "role": {
@@ -251,6 +285,7 @@
       },
       "UserBrief": {
         "type": "object",
+        "nullable": true,
         "properties": {
           "id": {
             "type": "string",
@@ -259,10 +294,6 @@
           "name": {
             "type": "string",
             "example": "Dino (Kasir Depan)"
-          },
-          "username": {
-            "type": "string",
-            "example": "dino"
           }
         }
       },
@@ -294,7 +325,7 @@
             "$ref": "#/components/schemas/AuthTokens"
           },
           "user": {
-            "$ref": "#/components/schemas/User"
+            "$ref": "#/components/schemas/AuthUser"
           }
         }
       },
@@ -306,12 +337,18 @@
         "properties": {
           "email": {
             "type": "string",
-            "format": "email",
-            "example": "vincent@owner.com"
+            "example": "vincent@owner.com",
+            "description": "Email atau username"
           },
           "username": {
             "type": "string",
-            "example": "vincent"
+            "example": "vincent",
+            "description": "Alternatif selain email"
+          },
+          "identifier": {
+            "type": "string",
+            "example": "vincent@owner.com",
+            "description": "Alias fallback untuk email/username"
           },
           "password": {
             "type": "string",
@@ -323,6 +360,43 @@
         "type": "object",
         "required": [
           "name",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Budi Kasir"
+          },
+          "username": {
+            "type": "string",
+            "example": "budi",
+            "description": "Opsional; diturunkan dari email jika kosong"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "budi@mail.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "rahasia123"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "cashier",
+              "warehouse"
+            ],
+            "default": "cashier"
+          }
+        }
+      },
+      "CreateUserRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "username",
           "password"
         ],
         "properties": {
@@ -610,7 +684,12 @@
           },
           "requestId": {
             "type": "string",
-            "format": "uuid"
+            "nullable": true
+          },
+          "details": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
           },
           "createdAt": {
             "type": "string",
@@ -675,13 +754,40 @@
             "nullable": true,
             "example": "Indonesia"
           },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BrandListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Semen Gresik"
+          },
+          "origin": {
+            "type": "string",
+            "nullable": true,
+            "example": "Indonesia"
+          },
           "productCount": {
             "type": "integer",
             "example": 2
           },
-          "createdAt": {
+          "mainCategory": {
             "type": "string",
-            "format": "date-time"
+            "nullable": true,
+            "example": "Semen & Mortar"
           }
         }
       },
@@ -690,6 +796,19 @@
         "required": [
           "name"
         ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Semen Gresik"
+          },
+          "origin": {
+            "type": "string",
+            "example": "Indonesia"
+          }
+        }
+      },
+      "UpdateBrandRequest": {
+        "type": "object",
         "properties": {
           "name": {
             "type": "string",
@@ -750,6 +869,31 @@
           "isActive": {
             "type": "boolean",
             "example": true
+          },
+          "purchaseCount": {
+            "type": "integer",
+            "example": 4
+          },
+          "purchaseTotal": {
+            "type": "number",
+            "example": 15200000
+          },
+          "unpaidTotal": {
+            "type": "number",
+            "example": 2500000
+          },
+          "lastPurchaseDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -787,6 +931,49 @@
           "paymentTerms": {
             "type": "string",
             "example": "Tempo 14 Hari"
+          },
+          "status": {
+            "type": "string",
+            "default": "Aktif",
+            "example": "Aktif"
+          }
+        }
+      },
+      "UpdateSupplierRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "SI-009"
+          },
+          "name": {
+            "type": "string",
+            "example": "PT Baja Jaya"
+          },
+          "category": {
+            "type": "string",
+            "example": "Besi & Baja Ringan"
+          },
+          "contactPerson": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "address": {
+            "type": "string"
+          },
+          "paymentTerms": {
+            "type": "string",
+            "example": "Tempo 14 Hari"
+          },
+          "status": {
+            "type": "string",
+            "example": "Aktif"
           }
         }
       },
@@ -827,6 +1014,71 @@
           }
         }
       },
+      "ProductDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string",
+            "example": "SMN-GRS-50"
+          },
+          "name": {
+            "type": "string",
+            "example": "Semen Gresik 50 Kg"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "brandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "baseUnit": {
+            "type": "string",
+            "example": "Kg"
+          },
+          "minStock": {
+            "type": "number",
+            "example": 500
+          },
+          "currentStockBase": {
+            "type": "number",
+            "example": 5000
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "example": "Gudang A - Rak 1"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductUnit"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Product": {
         "type": "object",
         "properties": {
@@ -844,7 +1096,8 @@
           },
           "categoryId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "brandId": {
             "type": "string",
@@ -880,10 +1133,22 @@
             "type": "boolean",
             "example": true
           },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/Brand"
+          },
           "units": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProductUnit"
+            }
+          },
+          "wholesale": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WholesalePrice"
             }
           }
         }
@@ -893,7 +1158,6 @@
         "required": [
           "sku",
           "name",
-          "categoryId",
           "baseUnit"
         ],
         "properties": {
@@ -907,7 +1171,54 @@
           },
           "categoryId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
+          },
+          "brandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "baseUnit": {
+            "type": "string",
+            "example": "Kg"
+          },
+          "minStock": {
+            "type": "number",
+            "example": 200
+          },
+          "initialStock": {
+            "type": "number",
+            "default": 0,
+            "example": 1000
+          },
+          "location": {
+            "type": "string",
+            "example": "Gudang Utama"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductUnit"
+            }
+          }
+        }
+      },
+      "UpdateProductRequest": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "example": "SMN-NEW-50"
+          },
+          "name": {
+            "type": "string",
+            "example": "Semen Nusantara 50 Kg"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "brandId": {
             "type": "string",
@@ -926,9 +1237,22 @@
             "type": "number",
             "example": 1000
           },
+          "buyPrice": {
+            "type": "number",
+            "example": 57000,
+            "description": "Shortcut update harga beli satuan level 1 jika units tidak dikirim"
+          },
+          "sellPrice": {
+            "type": "number",
+            "example": 64000,
+            "description": "Shortcut update harga jual satuan level 1 jika units tidak dikirim"
+          },
           "location": {
             "type": "string",
             "example": "Gudang Utama"
+          },
+          "isActive": {
+            "type": "boolean"
           },
           "units": {
             "type": "array",
@@ -973,23 +1297,76 @@
           "isActive": {
             "type": "boolean",
             "example": true
+          },
+          "product": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "unit": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "unitName": {
+                "type": "string"
+              },
+              "sellPrice": {
+                "type": "number"
+              }
+            }
           }
         }
       },
       "WholesaleRequest": {
         "type": "object",
         "required": [
-          "productId",
           "unitId",
           "label",
           "minQty",
           "price"
         ],
         "properties": {
-          "productId": {
+          "unitId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "productId otomatis diturunkan dari unitId"
           },
+          "label": {
+            "type": "string",
+            "example": "Harga Proyek"
+          },
+          "minQty": {
+            "type": "number",
+            "example": 10
+          },
+          "price": {
+            "type": "number",
+            "example": 62000
+          },
+          "target": {
+            "type": "string",
+            "example": "Mandor / Proyek"
+          }
+        }
+      },
+      "UpdateWholesaleRequest": {
+        "type": "object",
+        "properties": {
           "unitId": {
             "type": "string",
             "format": "uuid"
@@ -1054,6 +1431,59 @@
           }
         }
       },
+      "CustomerListItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Customer"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "remainingCredit": {
+                "type": "number",
+                "example": 7500000
+              },
+              "usagePercent": {
+                "type": "number",
+                "example": 25
+              },
+              "creditStatus": {
+                "type": "string",
+                "enum": [
+                  "HEALTHY",
+                  "WARNING",
+                  "OVER_LIMIT"
+                ],
+                "example": "HEALTHY"
+              }
+            }
+          }
+        ]
+      },
+      "CustomerDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Customer"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "transactions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              },
+              "debtPayments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DebtPayment"
+                }
+              }
+            }
+          }
+        ]
+      },
       "CustomerRequest": {
         "type": "object",
         "required": [
@@ -1078,6 +1508,33 @@
           "termDays": {
             "type": "integer",
             "example": 14
+          }
+        }
+      },
+      "UpdateCustomerRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Mandor Budi"
+          },
+          "phone": {
+            "type": "string",
+            "example": "081299887766"
+          },
+          "address": {
+            "type": "string"
+          },
+          "creditLimit": {
+            "type": "number",
+            "example": 5000000
+          },
+          "termDays": {
+            "type": "integer",
+            "example": 14
+          },
+          "isActive": {
+            "type": "boolean"
           }
         }
       },
@@ -1184,7 +1641,8 @@
               "TRANSFER",
               "QRIS",
               "CARD",
-              "DEBT"
+              "DEBT",
+              "KASBON"
             ],
             "default": "CASH"
           },
@@ -1243,7 +1701,6 @@
             "items": {
               "type": "object",
               "required": [
-                "method",
                 "amount"
               ],
               "properties": {
@@ -1254,9 +1711,22 @@
                     "TRANSFER",
                     "QRIS",
                     "CARD",
-                    "DEBT"
+                    "DEBT",
+                    "KASBON"
                   ],
                   "example": "CASH"
+                },
+                "paymentMethod": {
+                  "type": "string",
+                  "enum": [
+                    "CASH",
+                    "TRANSFER",
+                    "QRIS",
+                    "CARD",
+                    "DEBT",
+                    "KASBON"
+                  ],
+                  "description": "Alias untuk method"
                 },
                 "amount": {
                   "type": "number",
@@ -1265,6 +1735,11 @@
                 "referenceNo": {
                   "type": "string",
                   "nullable": true
+                },
+                "referenceNumber": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Alias untuk referenceNo"
                 }
               }
             }
@@ -1281,6 +1756,10 @@
           "invoiceNumber": {
             "type": "string",
             "example": "INV-20260115-0001"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "nullable": true
           },
           "customerId": {
             "type": "string",
@@ -1347,6 +1826,30 @@
           "notes": {
             "type": "string",
             "nullable": true
+          },
+          "customer": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true
+              },
+              "address": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "cashier": {
+            "$ref": "#/components/schemas/UserBrief"
           },
           "items": {
             "type": "array",
@@ -1440,6 +1943,26 @@
           "notes": {
             "type": "string",
             "nullable": true
+          },
+          "customer": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "collector": {
+            "$ref": "#/components/schemas/UserBrief"
           }
         }
       },
@@ -1462,35 +1985,61 @@
       "DebtSummary": {
         "type": "object",
         "properties": {
-          "totalDebt": {
-            "type": "number",
-            "example": 7500000
-          },
-          "overdueTotal": {
-            "type": "number",
-            "example": 1200000
-          },
-          "overdueCustomers": {
-            "type": "integer",
-            "example": 1
-          },
-          "activeDebtors": {
-            "type": "integer",
-            "example": 3
+          "totals": {
+            "type": "object",
+            "properties": {
+              "outstanding": {
+                "type": "number",
+                "example": 7500000
+              },
+              "overdue": {
+                "type": "number",
+                "example": 1200000
+              },
+              "overdueCustomers": {
+                "type": "integer",
+                "example": 1
+              },
+              "overLimitCount": {
+                "type": "integer",
+                "example": 0
+              },
+              "customerCount": {
+                "type": "integer",
+                "example": 3
+              },
+              "paidThisMonthAmount": {
+                "type": "number",
+                "example": 2500000
+              },
+              "paidThisMonthCount": {
+                "type": "integer",
+                "example": 4
+              }
+            }
           },
           "customers": {
             "type": "object",
             "additionalProperties": {
               "type": "object",
               "properties": {
-                "debt": {
-                  "type": "number"
+                "txCount": {
+                  "type": "integer",
+                  "example": 5
+                },
+                "lastTransactionAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                },
+                "lastPaymentAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
                 },
                 "overdue": {
-                  "type": "number"
-                },
-                "unpaidCount": {
-                  "type": "integer"
+                  "type": "number",
+                  "example": 0
                 }
               }
             }
@@ -1574,6 +2123,33 @@
           "notes": {
             "type": "string",
             "nullable": true
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "product": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "baseUnit": {
+                "type": "string"
+              }
+            }
+          },
+          "creator": {
+            "$ref": "#/components/schemas/UserBrief"
           },
           "createdAt": {
             "type": "string",
@@ -1749,7 +2325,11 @@
             "type": "string",
             "example": "OPN-20260115-01"
           },
-          "adjustedCount": {
+          "checked": {
+            "type": "integer",
+            "example": 5
+          },
+          "adjusted": {
             "type": "integer",
             "example": 2
           },
@@ -1765,13 +2345,13 @@
                 "name": {
                   "type": "string"
                 },
-                "previousStock": {
+                "before": {
                   "type": "number"
                 },
-                "newStock": {
+                "physical": {
                   "type": "number"
                 },
-                "diff": {
+                "difference": {
                   "type": "number"
                 }
               }
@@ -1881,6 +2461,30 @@
             "type": "string",
             "nullable": true
           },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "supplier": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "creator": {
+            "$ref": "#/components/schemas/UserBrief"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -1983,6 +2587,9 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "creator": {
+            "$ref": "#/components/schemas/UserBrief"
           },
           "createdAt": {
             "type": "string",
@@ -2205,6 +2812,40 @@
           },
           "lowStockCount": {
             "type": "integer"
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "invoiceNumber": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "totalAmount": {
+                  "type": "number"
+                },
+                "paymentStatus": {
+                  "type": "string",
+                  "enum": [
+                    "PAID",
+                    "PARTIAL",
+                    "UNPAID"
+                  ]
+                },
+                "customer": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
           }
         }
       },
@@ -2580,6 +3221,30 @@
           }
         }
       },
+      "UpdateBranchRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Cabang Sentosa Barat"
+          },
+          "address": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "example": "Depo Material"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Aktif",
+              "Dalam Persiapan",
+              "Nonaktif"
+            ]
+          }
+        }
+      },
       "Settings": {
         "type": "object",
         "properties": {
@@ -2656,6 +3321,109 @@
               "no"
             ],
             "example": "no"
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "usersList": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "UpdateSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "storeName": {
+            "type": "string",
+            "example": "Toko Sentosa"
+          },
+          "storeAddress": {
+            "type": "string"
+          },
+          "storePhone": {
+            "type": "string"
+          },
+          "storeEmail": {
+            "type": "string",
+            "format": "email"
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "headerReceipt": {
+            "type": "string"
+          },
+          "footerReceipt": {
+            "type": "string"
+          },
+          "showLogo": {
+            "type": "boolean"
+          },
+          "showAddress": {
+            "type": "boolean"
+          },
+          "showPhone": {
+            "type": "boolean"
+          },
+          "showCashier": {
+            "type": "boolean"
+          },
+          "showThanks": {
+            "type": "boolean"
+          },
+          "autoPrint": {
+            "type": "boolean"
+          },
+          "taxRate": {
+            "type": "number",
+            "example": 0
+          },
+          "lowStockAlert": {
+            "type": "string",
+            "example": "50"
+          },
+          "emptyStockAlert": {
+            "type": "string",
+            "example": "0"
+          },
+          "allowMinusStock": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no"
+            ],
+            "example": "no"
+          },
+          "showHppCashier": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no"
+            ],
+            "example": "no"
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "usersList": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
           }
         }
       },
@@ -2806,7 +3574,8 @@
             "additionalProperties": {
               "type": "array",
               "items": {
-                "type": "object"
+                "type": "object",
+                "additionalProperties": true
               }
             }
           }
@@ -2860,10 +3629,20 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE — Database or upstream dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             }
@@ -2916,7 +3695,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -2972,7 +3751,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3033,7 +3812,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3143,7 +3922,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3229,7 +4008,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3325,7 +4104,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3407,7 +4186,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3474,7 +4253,7 @@
                       "example": "Request processed successfully"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/User"
+                      "$ref": "#/components/schemas/AuthUser"
                     },
                     "meta": {
                       "type": "object",
@@ -3488,7 +4267,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3575,7 +4354,7 @@
                       "example": "Request processed successfully"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/User"
+                      "$ref": "#/components/schemas/AuthUser"
                     },
                     "meta": {
                       "type": "object",
@@ -3589,7 +4368,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3671,7 +4450,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3691,6 +4470,16 @@
           },
           "401": {
             "description": "UNAUTHORIZED — Missing, invalid, or expired JWT token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND — Requested resource not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -3758,7 +4547,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3803,7 +4592,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
+                "$ref": "#/components/schemas/CreateUserRequest"
               }
             }
           }
@@ -3847,7 +4636,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -3970,7 +4759,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4072,7 +4861,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4141,7 +4930,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4230,7 +5019,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/Brand"
+                        "$ref": "#/components/schemas/BrandListItem"
                       }
                     },
                     "meta": {
@@ -4248,7 +5037,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4327,7 +5116,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4406,7 +5195,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BrandRequest"
+                "$ref": "#/components/schemas/UpdateBrandRequest"
               }
             }
           }
@@ -4450,7 +5239,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4490,6 +5279,16 @@
           },
           "404": {
             "description": "NOT_FOUND — Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT — Duplicate unique value or calculation mismatch",
             "content": {
               "application/json": {
                 "schema": {
@@ -4562,20 +5361,10 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "BAD_REQUEST / VALIDATION_ERROR",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             }
@@ -4602,6 +5391,16 @@
           },
           "404": {
             "description": "NOT_FOUND — Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT — Duplicate unique value or calculation mismatch",
             "content": {
               "application/json": {
                 "schema": {
@@ -4669,7 +5468,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4748,7 +5547,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4861,7 +5660,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -4918,7 +5717,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SupplierRequest"
+                "$ref": "#/components/schemas/UpdateSupplierRequest"
               }
             }
           }
@@ -4962,7 +5761,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5002,6 +5801,16 @@
           },
           "404": {
             "description": "NOT_FOUND — Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT — Duplicate unique value or calculation mismatch",
             "content": {
               "application/json": {
                 "schema": {
@@ -5074,7 +5883,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5199,7 +6008,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5264,7 +6073,7 @@
                       "example": "Request processed successfully"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Product"
+                      "$ref": "#/components/schemas/ProductDetail"
                     },
                     "meta": {
                       "type": "object",
@@ -5278,7 +6087,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5377,7 +6186,7 @@
                       "example": "Request processed successfully"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Product"
+                      "$ref": "#/components/schemas/ProductDetail"
                     },
                     "meta": {
                       "type": "object",
@@ -5391,7 +6200,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5448,7 +6257,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProductRequest"
+                "$ref": "#/components/schemas/UpdateProductRequest"
               }
             }
           }
@@ -5478,7 +6287,7 @@
                       "example": "Request processed successfully"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Product"
+                      "$ref": "#/components/schemas/ProductDetail"
                     },
                     "meta": {
                       "type": "object",
@@ -5492,7 +6301,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5532,6 +6341,16 @@
           },
           "404": {
             "description": "NOT_FOUND — Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT — Duplicate unique value or calculation mismatch",
             "content": {
               "application/json": {
                 "schema": {
@@ -5604,7 +6423,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5701,7 +6520,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5780,7 +6599,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -5849,7 +6668,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WholesaleRequest"
+                "$ref": "#/components/schemas/UpdateWholesaleRequest"
               }
             }
           }
@@ -5893,7 +6712,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6005,7 +6824,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6084,7 +6903,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/Customer"
+                        "$ref": "#/components/schemas/CustomerListItem"
                       }
                     },
                     "meta": {
@@ -6102,7 +6921,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6181,7 +7000,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6260,7 +7079,7 @@
                       "example": "Request processed successfully"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Customer"
+                      "$ref": "#/components/schemas/CustomerDetail"
                     },
                     "meta": {
                       "type": "object",
@@ -6274,7 +7093,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6331,7 +7150,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CustomerRequest"
+                "$ref": "#/components/schemas/UpdateCustomerRequest"
               }
             }
           }
@@ -6375,7 +7194,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6477,10 +7296,20 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST / VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             }
@@ -6540,33 +7369,16 @@
             }
           },
           {
-            "name": "from",
+            "name": "status",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "format": "date",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
+              "enum": [
+                "PAID",
+                "PARTIAL",
+                "UNPAID"
+              ]
             }
           },
           {
@@ -6576,8 +7388,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "default": 50
             }
           }
         ],
@@ -6626,7 +7437,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6709,7 +7520,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6755,7 +7566,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6775,6 +7586,16 @@
           },
           "401": {
             "description": "UNAUTHORIZED — Missing, invalid, or expired JWT token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND — Requested resource not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -6818,6 +7639,56 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Transaksi idempoten sudah tersimpan sebelumnya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta",
+                    "error",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request processed successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Transaction"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "duplicate": {
+                          "type": "boolean",
+                          "example": true
+                        }
+                      }
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true,
+                      "example": null
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "201": {
             "description": "Transaksi berhasil disimpan",
             "content": {
@@ -6856,7 +7727,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -6876,6 +7747,16 @@
           },
           "401": {
             "description": "UNAUTHORIZED — Missing, invalid, or expired JWT token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND — Requested resource not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -6959,7 +7840,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7050,7 +7931,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7158,7 +8039,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7229,7 +8110,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7310,7 +8191,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7411,7 +8292,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7512,7 +8393,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7613,7 +8494,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7724,7 +8605,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7800,27 +8681,30 @@
             "name": "type",
             "in": "query",
             "required": false,
+            "description": "Single or comma-separated types (SALE, IN, ADJUSTMENT, RETURN, OUT, TRANSFER, OPNAME)",
             "schema": {
               "type": "string",
-              "enum": [
-                "SALE",
-                "IN",
-                "ADJUSTMENT",
-                "RETURN",
-                "OUT",
-                "TRANSFER",
-                "OPNAME"
-              ]
+              "example": "IN,OUT"
             }
           },
           {
-            "name": "page",
+            "name": "from",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
+              "type": "string",
+              "format": "date",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-01-31"
             }
           },
           {
@@ -7830,8 +8714,8 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "maximum": 500,
+              "default": 100
             }
           }
         ],
@@ -7868,6 +8752,15 @@
                     "meta": {
                       "type": "object",
                       "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "today": {
+                          "type": "integer"
+                        },
                         "pagination": {
                           "$ref": "#/components/schemas/Pagination"
                         }
@@ -7880,7 +8773,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -7955,24 +8848,14 @@
             }
           },
           {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
             "name": "limit",
             "in": "query",
             "required": false,
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "maximum": 500,
+              "default": 100
             }
           }
         ],
@@ -8009,6 +8892,12 @@
                     "meta": {
                       "type": "object",
                       "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
                         "pagination": {
                           "$ref": "#/components/schemas/Pagination"
                         }
@@ -8021,7 +8910,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8100,7 +8989,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8213,7 +9102,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8267,22 +9156,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "notes": {
-                    "type": "string",
-                    "example": "Lunas transfer BCA"
-                  }
-                }
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Pembelian dilunasi",
@@ -8322,7 +9195,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8447,6 +9320,12 @@
                     "meta": {
                       "type": "object",
                       "properties": {
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "pagination": {
                           "$ref": "#/components/schemas/Pagination"
                         }
@@ -8459,7 +9338,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8548,7 +9427,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8652,7 +9531,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8743,7 +9622,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8846,7 +9725,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -8959,7 +9838,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9072,7 +9951,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9185,7 +10064,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9276,7 +10155,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9363,7 +10242,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9442,7 +10321,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9511,7 +10390,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BranchRequest"
+                "$ref": "#/components/schemas/UpdateBranchRequest"
               }
             }
           }
@@ -9555,7 +10434,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9667,7 +10546,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9763,7 +10642,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9788,7 +10667,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Settings"
+                "$ref": "#/components/schemas/UpdateSettingsRequest"
               }
             }
           }
@@ -9832,7 +10711,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -9887,7 +10766,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Settings"
+                "$ref": "#/components/schemas/UpdateSettingsRequest"
               }
             }
           }
@@ -9931,7 +10810,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -10016,6 +10895,9 @@
                     "meta": {
                       "type": "object",
                       "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
                         "pagination": {
                           "$ref": "#/components/schemas/Pagination"
                         }
@@ -10028,7 +10910,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -10099,7 +10981,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -10176,7 +11058,7 @@
                     },
                     "requestId": {
                       "type": "string",
-                      "format": "uuid",
+                      "nullable": true,
                       "example": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
                     }
                   }
@@ -10216,22 +11098,6 @@
             "bearer": []
           }
         ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "notes": {
-                    "type": "string",
-                    "example": "Backup harian manual"
-                  }
-                }
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Berkas JSON backup diunduh (attachment)",

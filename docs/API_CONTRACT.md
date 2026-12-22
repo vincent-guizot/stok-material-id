@@ -1,17 +1,52 @@
-# Kontrak Respons API — StokMaterial.id
+# Kontrak Respons API — StokMaterial.id (v1.1.0)
 
-Base URL: `http://localhost:5000/api/v1` (Vite dev meneruskan `/api` ke sini; Docker: `http://localhost:3500/api/v1`).
+- **Base URL:** `http://localhost:5000/api/v1` (Vite dev meneruskan `/api` ke sini; Docker: `http://localhost:3500/api/v1`)
+- **Swagger UI Interaktif:** `http://localhost:5000/api/docs`
+- **Spesifikasi OpenAPI 3.0.3:** `http://localhost:5000/api/docs.json` · [`docs/openapi.json`](openapi.json) · [`docs/openapi.yaml`](openapi.yaml)
 
-## 1. Amplop respons
+## 1. Amplop Respons Standar (6-Key Envelope)
 
-Semua endpoint mengembalikan JSON dengan bentuk tetap:
+Seluruh endpoint HTTP (kecuali spesifikasi mentah `/api/docs.json`) menyertakan header `X-Request-Id` dan mengembalikan JSON dengan **6 kunci tetap**:
 
 ```json
-{ "success": true,  "message": "opsional", "data": <objek | array>, "meta": { } }
-{ "success": false, "message": "Pesan galat dalam bahasa Indonesia" }
+{
+  "success": true,
+  "message": "Request processed successfully",
+  "data": {},
+  "meta": {
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 100,
+      "totalPages": 5,
+      "hasNextPage": true,
+      "hasPrevPage": false
+    }
+  },
+  "error": null,
+  "requestId": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
+}
 ```
 
-- `success` selalu ada (boolean). `data` ada saat sukses. `meta` hanya untuk data berhalaman/agregat.
+Respons galat (4xx / 5xx):
+
+```json
+{
+  "success": false,
+  "message": "Pesan galat dalam bahasa Indonesia",
+  "data": null,
+  "meta": null,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "details": null
+  },
+  "requestId": "9c3f1f6a-8c2d-4c87-a088-58cb85a31099"
+}
+```
+
+- Keenam kunci (`success`, `message`, `data`, `meta`, `error`, `requestId`) **selalu hadir** pada setiap respons.
+- Endpoint koleksi (array) menyertakan `meta.pagination` (`page`, `limit`, `total`, `totalPages`, `hasNextPage`, `hasPrevPage`).
+- Operasi `DELETE` yang berhasil mengembalikan HTTP `200` dengan `data: null`.
 - Nilai uang berupa angka Rupiah bulat (dibulatkan half-up); kuantitas stok dalam satuan dasar kecuali dinyatakan lain.
 - Tanggal ISO-8601; kolom tanggal saja `YYYY-MM-DD` (zona Asia/Jakarta).
 
@@ -37,8 +72,15 @@ Semua endpoint mengembalikan JSON dengan bentuk tetap:
 
 | Metode | Path | Akses | Fungsi | Request |
 |---|---|---|---|---|
-| POST | `/auth/login` | publik | Login; mengembalikan JWT | body: username*, password* |
-| POST | `/auth/register` | admin | Buat akun (juga lewat /users) | body: name*, username*, password*(min 6), role(admin/cashier/warehouse) |
+| GET | `/health` *(juga di root `/health`)* | publik | Cek kesehatan layanan & koneksi PostgreSQL | — |
+| GET | `/version` *(juga di root `/version`)* | publik | Nama layanan, versi, dan environment | — |
+| GET | `/public` *(juga di root `/public`)* | publik | Metadata publik layanan & daftar peran | — |
+| GET | `/monitoring` *(juga di root `/monitoring`)* | admin | Metrik proses runtime, memori, uptime, dan DB | — |
+| GET | `/activities` *(juga di root `/activities`)* | admin | Log audit aktivitas mutasi (`POST`/`PUT`/`PATCH`/`DELETE`) | query: page, limit, action, resource |
+| POST | `/auth/login` | publik | Login dengan Email atau Username; mengembalikan JWT + refreshToken | body: email/username*, password* |
+| POST | `/auth/refresh` | publik | Perbarui access token menggunakan refresh token | body: refreshToken* |
+| POST | `/auth/logout` | semua peran (login) | Akhiri sesi & catat log keluar | — |
+| POST | `/auth/register` | admin | Buat akun (juga lewat /users) | body: name*, username*, email, password*(min 6), role(admin/cashier/warehouse) |
 | GET | `/auth/me` | semua peran (login) | Profil pengguna aktif | — |
 | PUT | `/auth/password` | semua peran (login) | Ganti kata sandi sendiri | body: currentPassword*, newPassword*(min 6, ≠ lama) |
 | GET | `/settings` | publik | Pengaturan toko (nama, pajak, struk, allowMinusStock, logoUrl, dst.) | — |
