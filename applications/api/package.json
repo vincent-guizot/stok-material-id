@@ -5,8 +5,8 @@
   "main": "src/app.js",
   "type": "module",
   "scripts": {
-    "start": "node src/app.js",
-    "dev": "nodemon src/app.js",
+    "start": "node --import ./src/resolve-database.mjs src/app.js",
+    "dev": "nodemon --exec \"node --import ./src/resolve-database.mjs\" src/app.js",
     "build": "node scripts/check-source.js",
     "lint": "node scripts/check-source.js",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --runInBand --detectOpenHandles --forceExit",
