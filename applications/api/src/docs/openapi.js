@@ -75,8 +75,7 @@ export function buildOpenApi() {
         'REST API Sistem Kasir (POS) & Manajemen Stok Multi-Satuan Toko Bangunan StokMaterial.id. Seluruh endpoint menggunakan format respons 6-key (`success`, `message`, `data`, `meta`, `error`, `requestId`), header `X-Request-Id`, primary key UUID, dan autentikasi JWT Access + Refresh.',
     },
     servers: [
-      { url: 'http://localhost:5000/api/v1', description: 'Local Development Server' },
-      { url: 'http://localhost:3500/api/v1', description: 'Docker Compose API Gateway' },
+      { url: 'http://localhost:3500/api/v1', description: 'Local development and Docker Compose' },
     ],
     tags: [
       { name: 'Observability', description: 'Health, version, public metadata, admin monitoring & audit logs' },

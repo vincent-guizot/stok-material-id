@@ -7,12 +7,8 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5000/api/v1",
-      "description": "Local Development Server"
-    },
-    {
       "url": "http://localhost:3500/api/v1",
-      "description": "Docker Compose API Gateway"
+      "description": "Local development and Docker Compose"
     }
   ],
   "tags": [

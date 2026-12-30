@@ -4,7 +4,7 @@ React 19 + Vite + Tailwind. Semua data diambil langsung dari API (TanStack Query
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000, /api diproxy ke http://127.0.0.1:5000
+npm run dev      # http://localhost:5000, /api diproxy ke http://127.0.0.1:3500
 npm run build    # hasil di dist/
 npm run lint
 ```

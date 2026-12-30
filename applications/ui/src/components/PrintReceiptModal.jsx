@@ -19,7 +19,7 @@ export default function PrintReceiptModal({ transaction, onClose }) {
 
   const handlePrint = () => {
     // Ukuran kertas mengikuti jenis dokumen. Margin 0 menghilangkan header/footer browser
-    // ("localhost:3000", tanggal, dst); jarak tepi diatur lewat padding di komponen cetak.
+    // ("localhost:5000", tanggal, dst); jarak tepi diatur lewat padding di komponen cetak.
     let pageCss;
     if (printMode === 'thermal') {
       const heightMm = Math.ceil((previewRef.current?.scrollHeight || 600) / PX_PER_MM) + 6;

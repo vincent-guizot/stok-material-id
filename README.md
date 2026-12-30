@@ -2,7 +2,7 @@
 
 **Version:** 1.1.0  
 **Sistem Kasir (POS) & Manajemen Stok Multi-Satuan Toko Bangunan**  
-**Swagger API Spec:** `http://localhost:5000/api/docs` & `http://localhost:5000/api/docs.json`
+**Swagger API Spec:** `http://localhost:3500/api/docs` & `http://localhost:3500/api/docs.json`
 
 Sistem Point of Sale (POS) modern yang dirancang khusus untuk operasional **Toko Bahan Bangunan & Depo Material Konstruksi** di Indonesia. Antarmuka dirancang besar (*chunky*), jelas, dan ramah operasional kasir harian maupun gudang.
 
@@ -12,9 +12,9 @@ Sistem Point of Sale (POS) modern yang dirancang khusus untuk operasional **Toko
 
 | Layanan / Direktori | Localhost URL | Port | Tech Stack & Keterangan |
 | :--- | :--- | :---: | :--- |
-| **`applications/api`** | `http://localhost:5000` | `5000` | **RESTful API & POS Engine**<br>Express.js 4 (ESM), Sequelize 6 + `umzug`, PostgreSQL 17 / Neon, UUID PK, 6-Key Response Envelope, JWT Access + Refresh, Swagger (`/api/docs`, `/api/docs.json`) |
-| **`applications/ui`** | `http://localhost:3000` | `3000` | **POS & Inventory Web Client**<br>React 19, Vite 8, Tailwind CSS v3, React Router v7 (`src/routes/`), Zustand v5, TanStack Query v5, Axios (`src/services/api.js`), Framer Motion, Oxlint |
-| **PostgreSQL 17 Lokal** | `localhost:1000` | `1000` | Database lokal (Docker mapping `1000:5432`, antar-container `db:5432`) atau **Neon PostgreSQL 17** |
+| **`applications/api`** | `http://localhost:3500` | `3500` | **RESTful API & POS Engine**<br>Express.js 4 (ESM), Sequelize 6 + `umzug`, PostgreSQL 17 / Neon, UUID PK, 6-Key Response Envelope, JWT Access + Refresh, Swagger (`/api/docs`, `/api/docs.json`) |
+| **`applications/ui`** | `http://localhost:5000` | `5000` | **POS & Inventory Web Client**<br>React 19, Vite 8, Tailwind CSS v3, React Router v7 (`src/routes/`), Zustand v5, TanStack Query v5, Axios (`src/services/api.js`), Framer Motion, Oxlint |
+| **PostgreSQL 17 Lokal** | `localhost:1000` | `1000` | Database lokal (akses dari Docker melalui `db:1000`) atau **Neon PostgreSQL 17** |
 
 ---
 
@@ -38,7 +38,7 @@ Sistem Point of Sale (POS) modern yang dirancang khusus untuk operasional **Toko
 ```text
 Stok Material Id/
 ├── applications/
-│   ├── api/                        # Backend REST API (Express 4 + Sequelize 6 + PG 17, Port 5000)
+│   ├── api/                        # Backend REST API (Express 4 + Sequelize 6 + PG 17, Port 3500)
 │   │   ├── scripts/                # check-source.js
 │   │   ├── src/
 │   │   │   ├── common/             # 6-key response envelope, pagination, X-Request-Id, activity logger
@@ -55,7 +55,7 @@ Stok Material Id/
 │   │   │   └── utils/              # docNumber, money, receivables
 │   │   ├── __tests__/              # 12 suite Jest + Supertest (termasuk money_parity & OpenAPI)
 │   │   └── .env.example
-│   └── ui/                         # Frontend Web Client (React 19 + Vite 8 + Tailwind v3, Port 3000)
+│   └── ui/                         # Frontend Web Client (React 19 + Vite 8 + Tailwind v3, Port 5000)
 │       ├── src/
 │       │   ├── components/         # UI primitives, layout, print templates (80mm & A5), guards
 │       │   ├── constants/          # APP_META, ROLES, quick-fill demo accounts
@@ -70,7 +70,7 @@ Stok Material Id/
 │       └── .env.example
 ├── design/                         # Aset desain & mockup
 ├── docs/                           # API_CONTRACT.md, openapi.json & openapi.yaml
-├── docker-compose.yml              # PostgreSQL 17 (1000:5432) + API (3500) + UI (5000)
+├── docker-compose.yml              # API (3500) + UI (5000)
 ├── package.json                    # Root npm script delegator
 └── README.md
 ```
@@ -95,7 +95,7 @@ Login mendukung **Email** maupun **Username** (semua password default **`123`**,
 
 ### 1. Prasyarat
 - **Node.js** v20+ (LTS)
-- **PostgreSQL 17** lokal di **`localhost:1000`** (atau `docker compose up -d db`), atau **Neon PostgreSQL 17** via `DATABASE_URL` & `DIRECT_URL`.
+- **PostgreSQL 17** lokal di **`localhost:1000`**, atau **Neon PostgreSQL 17** via `DATABASE_URL` & `DIRECT_URL`.
 
 ### 2. Konfigurasi Environment
 ```bash
@@ -119,8 +119,8 @@ npm run db:reset        # reset bersih & re-seed (non-production)
 
 ### 4. Menjalankan Layanan
 ```bash
-npm run dev:api         # http://localhost:5000/api/v1 (Swagger: http://localhost:5000/api/docs)
-npm run dev:ui          # http://localhost:3000 (proxy /api -> :5000)
+npm run dev:api         # http://localhost:3500/api/v1 (Swagger: http://localhost:3500/api/docs)
+npm run dev:ui          # http://localhost:5000 (proxy /api -> :3500)
 ```
 
 ### 5. Pengujian, Lint, & Build
@@ -132,5 +132,5 @@ npm run build           # Verifikasi API + Vite production build
 
 ### 6. Docker Penuh
 ```bash
-docker compose up --build   # UI (5000), API (3500), PostgreSQL 17 (1000)
+docker compose up --build   # UI (5000), API (3500), PostgreSQL lokal harus aktif di port 1000
 ```

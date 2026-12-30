@@ -1,8 +1,8 @@
 # Kontrak Respons API — StokMaterial.id (v1.1.0)
 
-- **Base URL:** `http://localhost:5000/api/v1` (Vite dev meneruskan `/api` ke sini; Docker: `http://localhost:3500/api/v1`)
-- **Swagger UI Interaktif:** `http://localhost:5000/api/docs`
-- **Spesifikasi OpenAPI 3.0.3:** `http://localhost:5000/api/docs.json` · [`docs/openapi.json`](openapi.json) · [`docs/openapi.yaml`](openapi.yaml)
+- **Base URL:** `http://localhost:3500/api/v1` (Vite dev dan Docker)
+- **Swagger UI Interaktif:** `http://localhost:3500/api/docs`
+- **Spesifikasi OpenAPI 3.0.3:** `http://localhost:3500/api/docs.json` · [`docs/openapi.json`](openapi.json) · [`docs/openapi.yaml`](openapi.yaml)
 
 ## 1. Amplop Respons Standar (6-Key Envelope)
 

@@ -51,7 +51,7 @@ export function getApiErrorMessage(err, fallback = 'Terjadi kesalahan saat mengh
   const payload = err?.response?.data;
   if (payload?.message) return payload.message;
   if (err?.code === 'ERR_NETWORK' || !err?.response) {
-    return 'Gagal terhubung ke Server API (Pastikan server backend di port 5000 sudah berjalan).';
+    return 'Gagal terhubung ke Server API (Pastikan server backend di port 3500 sudah berjalan).';
   }
   return err?.message || fallback;
 }

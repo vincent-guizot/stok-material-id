@@ -19,7 +19,7 @@ import { migrateUp } from './database/migrator.js';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 3500;
 const openApiDoc = buildOpenApi();
 
 const corsOrigin = process.env.CORS_ORIGIN?.trim();
